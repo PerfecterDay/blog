@@ -1,16 +1,16 @@
-# [¶](#outbox模式分布式系统中的可靠消息传递) Outbox模式：分布式系统中的可靠消息传递
+# Outbox模式：分布式系统中的可靠消息传递
+{docsify-updated}
 
-## [¶](#概述) 概述
-
+## 概述
 Outbox模式（Outbox Pattern）是一种用于解决分布式系统中**数据持久化与消息发送一致性**问题的架构模式。在微服务架构中，服务通常需要同时完成两个操作：将数据写入数据库，以及向消息队列发送事件通知其他服务。这两个操作需要保持原子性——要么都成功，要么都失败，否则会导致数据不一致。
 
 Outbox模式通过将消息与业务数据存储在同一个数据库事务中，然后由独立的进程异步转发消息到消息代理，从而实现了"至少一次投递"（At-Least-Once Delivery）保证，同时避免了分布式事务的复杂性和性能开销。
 
 ---
 
-## [¶](#问题背景) 问题背景
+## 问题背景
 
-### [¶](#分布式系统中的双写问题) 分布式系统中的双写问题
+### 分布式系统中的双写问题
 
 在微服务架构中，一个常见的场景是：当业务数据发生变化时，需要同时更新数据库并发送消息通知其他服务。例如：
 
@@ -35,7 +35,7 @@ public void createOrder(Order order) {
 2. **数据库写入失败，消息已发送**：订单未创建，但库存服务已收到通知并扣减了库存
 3. **消息发送成功，但事务回滚**：与场景2类似，导致数据不一致
 
-### [¶](#分布式事务的困境) 分布式事务的困境
+### 分布式事务的困境
 
 传统解决方案是使用分布式事务（如2PC/XA协议），但存在严重问题：
 
@@ -47,7 +47,7 @@ public void createOrder(Order order) {
 | **消息代理支持** | 并非所有消息队列都支持XA协议（如Kafka早期版本不支持） |
 | **复杂度** | 实现和维护成本高，故障排查困难 |
 
-### [¶](#本地事务的局限性) 本地事务的局限性
+### 本地事务的局限性
 
 如果只使用本地事务，将消息发送排除在事务之外：
 
@@ -64,13 +64,13 @@ public void createOrder(Order order) {
 
 ---
 
-## [¶](#outbox模式核心原理) Outbox模式核心原理
+## Outbox模式核心原理
 
-### [¶](#基本思想) 基本思想
+### 基本思想
 
 Outbox模式的核心思想是：**将消息存储与业务数据存储合二为一**，利用数据库的ACID特性保证原子性，然后通过独立的转发器异步发送消息。
 
-### [¶](#架构组件) 架构组件
+### 架构组件
 
 Outbox模式包含三个核心组件：
 
@@ -99,8 +99,13 @@ Outbox模式包含三个核心组件：
 │              发送成功后标记/删除消息
 └─────────────────────────────────────────────────────────────┘
 ```
+但这里需要区分两个概念：
++ Transactional Outbox：解决本地数据库事务与待发送消息之间的原子性问题。
++ 消息投递机制：负责把 Outbox 中的事件及时、可靠地发送出去。
 
-### [¶](#工作流程) 工作流程
+定时扫描只是 Outbox 的一种投递实现方式，并不是这个模式的核心，也不是唯一实现方式。
+
+### 工作流程
 
 **第一步：业务处理与消息存储（原子操作）**
 
@@ -193,9 +198,9 @@ public class OutboxRelay {
 
 ---
 
-## [¶](#实现变体) 实现变体
+## 实现变体
 
-### [¶](#变体一轮询模式polling) 变体一：轮询模式（Polling）
+### 变体一：轮询模式（Polling）
 
 最基础的实现方式，通过定时任务轮询Outbox表。
 
@@ -215,8 +220,10 @@ public class OutboxRelay {
 
 ```
 // 使用乐观锁防止重复处理
-@Query("UPDATE outbox SET processed_at = NOW() " +
-       "WHERE id = :id AND processed_at IS NULL")
+@Modifying
+@Query(value = "UPDATE outbox SET processed_at = NOW() " +
+               "WHERE id = :id AND processed_at IS NULL",
+       nativeQuery = true)
 int markAsProcessed(@Param("id") UUID id);
 
 // 处理时先更新，再发送
@@ -229,7 +236,7 @@ public void processWithOptimisticLock(OutboxMessage message) {
 }
 ```
 
-### [¶](#变体二事务日志拖尾transaction-log-tailing-cdc) 变体二：事务日志拖尾（Transaction Log Tailing / CDC）
+### 变体二：事务日志拖尾（Transaction Log Tailing / CDC-Change Data Capture）
 
 利用数据库的事务日志（Write-Ahead Log、Binlog等）捕获变更事件。
 
@@ -285,7 +292,7 @@ public void processWithOptimisticLock(OutboxMessage message) {
 * 配置和维护复杂度较高
 * 对数据库日志格式有依赖
 
-### [¶](#变体三数据库触发器database-triggers) 变体三：数据库触发器（Database Triggers）
+### 变体三：数据库触发器（Database Triggers）
 
 使用数据库触发器在Outbox表插入时直接发送消息。
 
@@ -350,11 +357,10 @@ public class PostgresOutboxListener {
 * 触发器调试困难
 * 不适合高吞吐量场景（触发器可能成为瓶颈）
 
----
 
-## [¶](#高级主题) 高级主题
+## 高级主题
 
-### [¶](#消息排序保证) 消息排序保证
+### 消息排序保证
 
 在需要保持事件顺序的场景（如状态机、库存扣减），Outbox模式需要额外处理：
 
@@ -377,11 +383,17 @@ public void sendOrdered(OutboxMessage message) {
     // 使用aggregate_id作为分区键
     String partitionKey = message.getAggregateId();
 
-    kafkaTemplate.send(
-        ProducerRecord.builder(message.getEventType(), partitionKey, message.getPayload())
-            .header("aggregate_id", message.getAggregateId())
-            .build()
+    ProducerRecord<String, String> record = new ProducerRecord<>(
+        message.getEventType(),
+        partitionKey,
+        message.getPayload()
     );
+    record.headers().add(
+        "aggregate_id",
+        message.getAggregateId().getBytes(StandardCharsets.UTF_8)
+    );
+
+    kafkaTemplate.send(record);
 }
 ```
 
@@ -405,7 +417,7 @@ public void publishOrderState(Order order) {
 }
 ```
 
-### [¶](#幂等性消费) 幂等性消费
+### 幂等性消费
 
 即使使用Outbox模式，消息仍可能重复投递（至少一次语义）。消费者必须实现幂等性：
 
@@ -436,7 +448,8 @@ public class OrderEventHandler {
     // 策略2：业务级别的幂等（如订单状态检查）
     @KafkaListener(topics = "order.paid")
     public void handleOrderPaid(OrderPaidEvent event) {
-        Order order = orderRepository.findById(event.getOrderId());
+        Order order = orderRepository.findById(event.getOrderId())
+            .orElseThrow(() -> new OrderNotFoundException(event.getOrderId()));
 
         // 如果订单已经是PAID或之后的状态，忽略
         if (order.getStatus().ordinal() >= OrderStatus.PAID.ordinal()) {
@@ -451,7 +464,7 @@ public class OrderEventHandler {
 }
 ```
 
-### [¶](#死信队列处理) 死信队列处理
+### 死信队列处理
 
 对于多次发送失败的消息，需要转移到死信队列（DLQ）进行人工干预：
 
@@ -480,7 +493,7 @@ public void handleDeadLetters() {
 }
 ```
 
-### [¶](#批量处理优化) 批量处理优化
+### 批量处理优化
 
 高吞吐量场景下，批量处理可以显著提升性能：
 
@@ -502,8 +515,12 @@ public void batchProcessOutbox() {
         ))
         .collect(Collectors.toList());
 
-    // 异步批量发送
-    kafkaTemplate.sendAll(records)
+    // 异步批量发送（逐条 send，由 Kafka Producer 内部批量聚合后真正批量发送）
+    List<CompletableFuture<SendResult<String, String>>> futures = records.stream()
+        .map(kafkaTemplate::send)
+        .collect(Collectors.toList());
+
+    CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
         .whenComplete((result, ex) -> {
             if (ex == null) {
                 // 批量标记为已处理
@@ -521,9 +538,9 @@ public void batchProcessOutbox() {
 
 ---
 
-## [¶](#与其他模式的对比) 与其他模式的对比
+## 与其他模式的对比
 
-### [¶](#outbox-vs-saga模式) Outbox vs Saga模式
+### Outbox vs Saga模式
 
 | 维度 | Outbox模式 | Saga模式 |
 | --- | --- | --- |
@@ -535,7 +552,7 @@ public void batchProcessOutbox() {
 
 **关系：** Outbox模式常作为Saga模式的底层实现，保证Saga事件可靠投递。
 
-### [¶](#outbox-vs-事件溯源event-sourcing) Outbox vs 事件溯源（Event Sourcing）
+### Outbox vs 事件溯源（Event Sourcing）
 
 | 维度 | Outbox模式 | 事件溯源 |
 | --- | --- | --- |
@@ -547,7 +564,7 @@ public void batchProcessOutbox() {
 
 **关系：** 事件溯源系统中，事件日志天然就是Outbox，无需额外表。CDC可以直接从事务日志读取事件。
 
-### [¶](#outbox-vs-发件箱模式inbox-pattern) Outbox vs 发件箱模式（Inbox Pattern）
+### Outbox vs 发件箱模式（Inbox Pattern）
 
 Inbox模式是Outbox的镜像，用于**消费端**的幂等性保证：
 
@@ -593,9 +610,9 @@ public void consumeWithInbox(ConsumerRecord<String, String> record) {
 
 ---
 
-## [¶](#生产环境最佳实践) 生产环境最佳实践
+## 生产环境最佳实践
 
-### [¶](#h-1-监控与告警) 1. 监控与告警
+### 1. 监控与告警
 
 ```
 # Prometheus监控指标
@@ -637,7 +654,7 @@ outbox_message_age:           # 消息在队列中的年龄
     summary: "Outbox处理错误率过高"
 ```
 
-### [¶](#h-2-性能优化) 2. 性能优化
+### 性能优化
 
 | 优化策略 | 具体措施 | 效果 |
 | --- | --- | --- |
@@ -648,7 +665,7 @@ outbox_message_age:           # 消息在队列中的年龄
 | **定期清理** | 删除已处理超过7天的消息 | 控制表大小 |
 | **连接池** | 独立的数据库连接池给Relay | 避免影响主业务 |
 
-### [¶](#h-3-数据清理策略) 3. 数据清理策略
+### 数据清理策略
 
 ```
 -- 方案1：软删除（保留历史）
@@ -666,7 +683,7 @@ WHERE processed_at IS NOT NULL
 -- 按created_at按月分区，过期分区直接DROP
 ```
 
-### [¶](#h-4-多数据中心部署) 4. 多数据中心部署
+### 多数据中心部署
 
 ```
 ┌──────────────┐         ┌──────────────┐
@@ -692,9 +709,9 @@ WHERE processed_at IS NOT NULL
 
 ---
 
-## [¶](#框架与工具) 框架与工具
+## 框架与工具
 
-### [¶](#java生态) Java生态
+### Java生态
 
 | 框架 | 特点 | 适用场景 |
 | --- | --- | --- |
@@ -724,7 +741,7 @@ public class OrderService {
 }
 ```
 
-### [¶](#net生态) .NET生态
+### .NET生态
 
 | 框架 | 特点 |
 | --- | --- |
@@ -750,7 +767,7 @@ services.AddMassTransit(x =>
 });
 ```
 
-### [¶](#go生态) Go生态
+### Go生态
 
 ```
 // 使用Watermill的Outbox插件
@@ -775,9 +792,9 @@ func main() {
 
 ---
 
-## [¶](#常见陷阱与解决方案) 常见陷阱与解决方案
+## 常见陷阱与解决方案
 
-### [¶](#陷阱1消息体过大) 陷阱1：消息体过大
+### 陷阱1：消息体过大
 
 **问题：** 将大对象（如包含图片的订单）直接序列化到Outbox。
 
@@ -801,7 +818,7 @@ public class OrderCreatedEvent {
 // 消费者需要完整数据时，通过API查询
 ```
 
-### [¶](#陷阱2事务边界不清) 陷阱2：事务边界不清
+### 陷阱2：事务边界不清
 
 **问题：** Outbox写入和业务逻辑不在同一个事务中。
 
@@ -820,7 +837,7 @@ public void afterCommit() {
 
 **解决方案：** 确保所有数据库操作在同一个`@Transactional`方法内。
 
-### [¶](#陷阱3消息顺序依赖) 陷阱3：消息顺序依赖
+### 陷阱3：消息顺序依赖
 
 **问题：** 假设消息总是按产生顺序被消费。
 
@@ -832,7 +849,7 @@ public void afterCommit() {
 
 **解决方案：** 设计消费者为顺序无关的，或使用聚合ID分区。
 
-### [¶](#陷阱4忽略消息过期) 陷阱4：忽略消息过期
+### 陷阱4：忽略消息过期
 
 **问题：** 消息在Outbox中积压过久，业务语义已失效。
 
@@ -850,9 +867,9 @@ public void process(OutboxMessage message) {
 
 ---
 
-## [¶](#总结) 总结
+## 总结
 
-### [¶](#何时使用outbox模式) 何时使用Outbox模式
+### 何时使用Outbox模式
 
 ✅ **推荐使用：**
 
@@ -868,7 +885,7 @@ public void process(OutboxMessage message) {
 * 消息实时性要求极高且无法部署CDC
 * 非关系型数据库（无ACID事务支持）
 
-### [¶](#核心要点) 核心要点
+### 核心要点
 
 1. **原子性保证**：业务数据和Outbox记录必须在同一本地事务中
 2. **异步转发**：独立进程负责将消息发送到消息代理
@@ -876,7 +893,7 @@ public void process(OutboxMessage message) {
 4. **幂等性消费**：消费者必须处理重复消息
 5. **监控必不可少**：待处理消息数、处理延迟、错误率是关键指标
 
-### [¶](#演进路径) 演进路径
+### 演进路径
 
 ```
 阶段1：简单轮询Outbox
@@ -891,5 +908,3 @@ public void process(OutboxMessage message) {
 ```
 
 Outbox模式是微服务架构中实现可靠消息传递的基石模式。它巧妙地利用关系型数据库的ACID特性，在不引入分布式事务复杂性的前提下，解决了数据一致性和消息可靠性的双重挑战。无论是初创项目还是大型企业系统，Outbox模式都值得作为默认的消息发送方案。
-
-[沪ICP备15048960号-1](https://beian.miit.gov.cn/)

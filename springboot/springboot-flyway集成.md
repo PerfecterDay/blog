@@ -72,6 +72,35 @@ db/migration
 ├── R__create_view_user_summary.sql
 ```
 
+## maven 插件
+```
+<plugin>
+    <groupId>org.flywaydb</groupId>
+    <artifactId>flyway-maven-plugin</artifactId>
+    <version>11.14.1</version>
+    <configuration>
+        <url>jdbc:mysql://localhost:3306/cap</url>
+        <user>root</user>
+        <password>123456</password>
+    </configuration>
+</plugin>
+
+
+mvn flyway:baseline \
+  -Dflyway.url=jdbc:mysql://localhost:3306/cap \
+  -Dflyway.user=root \
+  -Dflyway.password=123456
+```
+
+Flyway的主要语句有六个，分别是Migrate、Clean、Info、Validata、Baseline、Repair。
++ migrate: 主要有两个作用：一是migrate数据库到最新的版本，二是如果没有metadata table会自动创建。
++ clean: 会清空数据库中所有的对象，包括metadata table。一定不要用在生产环境。
++ info: 会打印所有Migration文件的详细信息和状态信息。这些信息可以让我们知道，哪些文件被执行，哪些没有被执行。
++ validate: 会帮助验证Migration文件与本地数据库是否匹配。
++ baseline: 基线是引入Flyway到现有数据库的一个特点的版本。它会忽略包括基线在内的所有数据库的版本，对于新的Migration文件也适用。
++ repair: 主要用来修复metadata table，包括两类问题：删除失败的Migration文件；调整和检验可用的Migration文件。
++ undo: 
+
 
 ## 问题
 1. mysql 版本过高，返回不支持Mysql 9.5 ,异常栈
