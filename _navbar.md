@@ -1,6 +1,7 @@
 <!-- docs/_sidebar.md -->
 * [Home](/)
-* [计算机组成](/计算机/_sidebar.md)
+<!-- * [计算机组成](/计算机/_sidebar.md) -->
+* [AI](/AI/_sidebar.md)
 * [操作系统](/os/_sidebar.md)
 * [Linux系统编程](/os/linux系统编程/_sidebar.md)
 * [数据结构与算法](/数据结构与算法/_sidebar.md)

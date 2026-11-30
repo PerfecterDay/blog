@@ -1,6 +1,9 @@
 # 双写问题及解决方案
+{docsify-updated}
 
-在分布式系统架构中，**双写问题（Dual Write Problem）** 是一个经典且高频出现的数据一致性挑战。它指的是：当一次业务操作需要同时修改两个或多个独立系统的数据时，如何保证这些修改要么全部成功，要么全部失败，从而维持跨系统的数据一致性。
+> https://wiki.hugogu.cn/tech/design/dual-writes
+
+在分布式系统架构中，**双写问题（Dual Write Problem）** 是一个经典且高频出现的数据一致性挑战。它指的是：**当一次业务操作需要同时修改两个或多个独立系统的数据时，如何保证这些修改要么全部成功，要么全部失败，从而维持跨系统的数据一致性。**
 
 一个最典型的场景是：用户完成一笔订单支付后，系统既要更新数据库中的订单状态，又要向消息队列发送一条"支付成功"事件，供下游服务（如库存系统、通知系统、积分系统）消费。如果数据库更新成功但消息发送失败，下游服务将永远收不到通知；反之，如果消息发送成功但数据库更新失败，则会造成"虚假通知"。这两种情况都会导致严重的数据不一致。
 
@@ -23,7 +26,7 @@
 
 以"数据库 + 消息队列"这一最经典的组合为例，用户操作涉及数据库变更和对外发送事件，如下图所示：
 
-![dual-write.svg](/dual-write.svg)
+<center><img src="pics/dual-write.svg" alt=""></center>
 
 **核心诉求**：这两个操作必须保证原子性——要么全做，要么全不做。
 
@@ -67,10 +70,10 @@
 
 业界对双写问题的讨论非常广泛，从开源社区到商业化服务提供商都在探索解决方案：
 
-* **Cockroach DB** 讨论了数据库与 Kafka 结合时的双写问题[[1]](#fn1)
-* **RedHat 社区** 分享了在事件驱动应用中避免双写的实践经验[[2]](#fn2)
-* **InfoQ** 探讨了 Saga 编排与 Outbox 模式的结合[[3]](#fn3)
-* **RazorPay（印度支付公司）** 分享了分布式系统中实现可靠双写的工程实践[[4]](#fn4)
+* **Cockroach DB** 讨论了数据库与 Kafka 结合时的双写问题
+* **RedHat 社区** 分享了在事件驱动应用中避免双写的实践经验
+* **InfoQ** 探讨了 Saga 编排与 Outbox 模式的结合
+* **RazorPay（印度支付公司）** 分享了分布式系统中实现可靠双写的工程实践
 
 综合各方方案，处理双写问题的思路大体可分为以下几类：
 
@@ -83,7 +86,7 @@
 | **架构风格** | 事件溯源（Event Sourcing） | 高 | 高 | 全新系统设计，事件为核心 |
 | **底层协议** | 强化 TCP 持久化 | 极低 | 极高 | 自研基础设施 |
 
-> **关键洞察**：双写问题的解决方案——Outbox 模式，本质上就是**协同式 Saga（Choreography-based Saga）** 在两两服务协调中的基本模式。当涉及多个服务时，可以扩展为完整的 Saga 模式。更多 Saga 细节可参考 [Sagas 模式](/tech/patterns/sagas)。
+> **关键洞察**：双写问题的解决方案——Outbox 模式，本质上就是**协同式 Saga（Choreography-based Saga）** 在两两服务协调中的基本模式。当涉及多个服务时，可以扩展为完整的 Saga 模式。更多 Saga 细节可参考。
 
 ---
 
@@ -100,7 +103,7 @@ Outbox 模式的核心思想是：**利用数据库自身的事务能力，将"�
 
 如下图所示：
 
-![outbox.svg](/outbox.svg)
+<center><img src="pics/outbox.svg" alt=""></center>
 
 ### 3.2 为什么这样能保证一致性
 
@@ -163,7 +166,7 @@ while True:
 
 * 实现简单，不依赖外部中间件。
 * 利用数据库本地事务，天然保证原子性。
-* 已有成熟的开源实现可供直接集成[[5]](#fn5)。
+* 已有成熟的开源实现可供直接集成。
 
 **缺点**：
 
@@ -173,7 +176,6 @@ while True:
 
 > **Hugo 的项目经验**：在支付中台项目中，我们要求所有涉及"状态变更+事件通知"的服务统一接入 Outbox 组件。通过封装一个 Spring Boot Starter，将 outbox 表操作和 Poller 逻辑下沉到公共库中，业务代码只需调用 `eventPublisher.publish(event)`，框架自动完成事务绑定和后续投递。这样将侵入性降到了最低，全团队 20+ 个服务在 2 周内全部完成改造。
 
-更多关于 Outbox 模式的细节，可以参考 [Outbox 模式](/tech/patterns/outbox)。
 
 ---
 
@@ -185,7 +187,7 @@ CDC（变更数据捕获）本质上是对 Outbox 模式的**泛化实现**。�
 
 如下图所示：
 
-![cdc.svg](/cdc.svg)
+<center><img src="pics/cdc.svg" alt=""></center>
 
 ### 4.2 CDC 的工作机制
 
@@ -225,7 +227,7 @@ CDC 可以屏蔽下游对上游数据库的依赖，但并非所有依赖都应�
 
 **4. 数据库能力限制**
 
-CDC 严重依赖于数据库本身的能力。以 PostgreSQL Logical Replication 为例[[6]](#fn6)：
+CDC 严重依赖于数据库本身的能力。以 PostgreSQL Logical Replication 为例：
 
 | 限制项 | 说明 |
 | --- | --- |
@@ -268,7 +270,8 @@ Outbox 模式的缺点和 CDC 的优点正好互补：
 
 其基本设计如下图所示：
 
-![outbox_with_cdc.svg](/outbox_with_cdc.svg)
+<center><img src="pics/outbox_with_cdc.svg" alt=""></center>
+
 
 ### 5.3 工作流程
 
@@ -313,15 +316,15 @@ Outbox 模式的缺点和 CDC 的优点正好互补：
 
 | 中间件 | XA 支持情况 | 备注 |
 | --- | --- | --- |
-| **RocketMQ** | ✅ 支持事务消息 | 通过半消息 + 回查机制实现[[7]]|
+| **RocketMQ** | ✅ 支持事务消息 | 通过半消息 + 回查机制实现
 | **endurox** | ✅ 支持 XA | 开源事务处理框架 |
-| RabbitMQ | ❌ 不支持 | 官方明确不推荐在 RabbitMQ 中使用 XA[[8]]|
+| RabbitMQ | ❌ 不支持 | 官方明确不推荐在 RabbitMQ 中使用 XA
 | ActiveMQ | ❌ 不推荐 | 性能影响严重 |
 | Kafka | ❌ 不支持 | Kafka 设计哲学与 XA 不兼容 |
 
 ### 6.4 为什么不普遍使用
 
-更常见的消息中间件（RabbitMQ、ActiveMQ、Kafka）均不支持或不推荐 XA 事务。原因也很简单：**影响性能**[[8:1]](#fn8)。
+更常见的消息中间件（RabbitMQ、ActiveMQ、Kafka）均不支持或不推荐 XA 事务。原因也很简单：**影响性能**。
 
 XA 两阶段提交的网络往返和协调开销，在高并发场景下会成为严重瓶颈。此外，2PC 还存在协调者单点故障、阻塞等问题。因此，XA 分布式事务通常只在**强一致性要求且并发量可控**的场景中使用。
 
@@ -333,7 +336,7 @@ XA 两阶段提交的网络往返和协调开销，在高并发场景下会成�
 
 ### 7.1 核心思想
 
-Martin Fowler 在《Event Sourcing》一文中这样阐述[[9]](#fn9)：
+Martin Fowler 在《Event Sourcing》一文中这样阐述
 
 > The official system of record can either be the event logs or the current application state. If the current application state is held in a database, then the event logs may only be there for audit and special processing. Alternatively the event logs can be the official record and databases can be built from them whenever needed.
 
@@ -343,7 +346,7 @@ Martin Fowler 在《Event Sourcing》一文中这样阐述[[9]](#fn9)：
 
 如果不以数据库为系统的中心，而将事件本身作为数据的中心，架构如下：
 
-![event-sourcing.svg](/event-sourcing.svg)
+<center><img src="pics/event-sourcing.svg" alt=""></center>
 
 **工作流程**：
 
@@ -354,11 +357,10 @@ Martin Fowler 在《Event Sourcing》一文中这样阐述[[9]](#fn9)：
 
 如果对于"事件自产自消"的行为有顾虑（即同一个服务既生产事件又消费事件来更新自己的数据库），也可以把消费事件持久化到数据库的过程放在独立的节点来执行：
 
-![event-sourcing-2.svg](/event-sourcing.svg)
+<center><img src="pics/event-sourcing-2.svg" alt=""></center>
 
 ### 7.3 事件溯源 vs CDC
-
-Debezium 官方博客有一篇很好的对比文章[[10]](#fn10)：
+Debezium 官方博客有一篇很好的对比文章：
 
 | 维度 | Event Sourcing | CDC |
 | --- | --- | --- |
@@ -370,8 +372,7 @@ Debezium 官方博客有一篇很好的对比文章[[10]](#fn10)：
 
 ### 7.4 为什么不只为解决双写而引入
 
-> ![🔔](/_assets/svg/twemoji/1f514.svg) **事件溯源作为一种系统架构风格，是关系整个系统设计的重大决策，一般并不会为"解决双写问题"而引入事件溯源。** 这里只是为了解决方案的完整性将其列出。在实际项目中，需要有更好的理由来引入事件溯源，例如：
->
+>  **事件溯源作为一种系统架构风格，是关系整个系统设计的重大决策，一般并不会为"解决双写问题"而引入事件溯源。** 这里只是为了解决方案的完整性将其列出。在实际项目中，需要有更好的理由来引入事件溯源，例如：
 > * 需要完整的审计追踪（Audit Trail）
 > * 需要支持时间旅行查询（Temporal Query）
 > * 需要多维度读模型（CQRS 模式）
@@ -502,19 +503,3 @@ Outbox 中存储的消息格式在业务迭代中发生变更，但旧格式消�
 在实际项目中，**Outbox 模式**通常是最佳起点——它简单、可靠、不依赖特定中间件，且已有成熟的开源实现。随着系统演进，可以逐步引入 CDC 或考虑事件溯源等更高级的架构风格。
 
 关键在于：**没有银弹**。选择方案时需要综合考虑一致性要求、性能需求、团队能力、现有基础设施和改造成本。
-
----
-
-## 引用
-1. [Message Queuing and the Database: Solving the Dual Write Problem](https://www.cockroachlabs.com/blog/message-queuing-database-kafka/) — Cockroach Labs [↩︎](#fnref1)
-2. [Avoiding dual writes in event-driven applications](https://developers.redhat.com/articles/2021/07/30/avoiding-dual-writes-event-driven-applications) — RedHat Developers [↩︎](#fnref2)
-3. [Saga Orchestration for Microservices Using the Outbox Pattern](https://www.infoq.com/articles/saga-orchestration-outbox/) — InfoQ [↩︎](#fnref3)
-4. [Achieving reliable dual writes in distributed systems](https://engineering.razorpay.com/achieving-reliable-dual-writes-in-distributed-systems-cb9ff3b9bfc1) — RazorPay Engineering [↩︎](#fnref4)
-5. [Outbox 模式开源实现列表](https://www.libhunt.com/search?query=outbox) [↩︎](#fnref5)
-6. [PostgreSQL Logical Replication](https://developer.aliyun.com/article/585446) — 阿里云开发者社区 [↩︎](#fnref6)
-7. [RocketMQ 事务消息](https://github.com/apache/rocketmq/blob/develop/docs/cn/features.md#7-%E4%BA%8B%E5%8A%A1%E6%B6%88%E6%81%AF) — Apache RocketMQ 官方文档 [↩︎](#fnref7)
-8. [Should I use XA](https://activemq.apache.org/should-i-use-xa) — Apache ActiveMQ 官方文档 [↩︎][↩︎](#fnref8:1)
-9. [Event Sourcing](https://martinfowler.com/eaaDev/EventSourcing.html) — Martin Fowler [↩︎](#fnref9)
-10. [Event Sourcing vs CDC](https://debezium.io/blog/2020/02/10/event-sourcing-vs-cdc/) — Debezium 官方博客 [↩︎](#fnref10)
-
-[沪ICP备15048960号-1](https://beian.miit.gov.cn/)
