@@ -73,8 +73,8 @@ grpc:
     port: 8101
     security:
       enabled: true
-      certificateChain: classpath:certs/gtjaidemo.net.pem
-      privateKey: classpath:certs/gtjaidemo.net.key
+      certificateChain: classpath:certs/demo.net.pem
+      privateKey: classpath:certs/demo.net.key
       trustCertCollection: file:certificates/trusted-clients.crt.collection
       clientAuth: REQUIRE
 ```

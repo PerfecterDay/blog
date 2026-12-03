@@ -271,25 +271,25 @@ ContextRefresher
 ```
 2026-08-11 14:18:12.852 [main] INFO  c.a.n.client.config.impl.CacheData [,] - config listener notify warn timeout millis use default 60000 millis
 2026-08-11 14:18:12.852 [main] INFO  c.a.n.client.config.impl.CacheData [,] - nacos.cache.data.init.snapshot = true
-2026-08-11 14:18:12.853 [main] INFO  c.a.n.c.config.impl.ClientWorker [,] - [Config-fixed-stg-capnacos.gtjaidemo.net_8848] [subscribe] cap-stg.yaml+DEFAULT_GROUP+stg
-2026-08-11 14:18:12.860 [main] INFO  c.a.n.client.config.impl.CacheData [,] - [Config-fixed-stg-capnacos.gtjaidemo.net_8848] [add-listener] ok, tenant=stg, dataId=cap-stg.yaml, group=DEFAULT_GROUP, cnt=1
+2026-08-11 14:18:12.853 [main] INFO  c.a.n.c.config.impl.ClientWorker [,] - [Config-fixed-stg-capnacos.demo.net_8848] [subscribe] cap-stg.yaml+DEFAULT_GROUP+stg
+2026-08-11 14:18:12.860 [main] INFO  c.a.n.client.config.impl.CacheData [,] - [Config-fixed-stg-capnacos.demo.net_8848] [add-listener] ok, tenant=stg, dataId=cap-stg.yaml, group=DEFAULT_GROUP, cnt=1
 2026-08-11 14:18:12.860 [main] INFO  c.a.c.n.r.NacosContextRefresher [,] - [Nacos Config] Listening config: dataId=cap-stg.yaml, group=DEFAULT_GROUP
-2026-08-11 14:19:41.933 [nacos-grpc-client-executor-capnacos.gtjaidemo.net-3] INFO  c.alibaba.nacos.common.remote.client [,] - [bd38cbcc-161e-4541-a630-3b30ca1861ba_config-0] Receive server push request, request = ConfigChangeNotifyRequest, reque
+2026-08-11 14:19:41.933 [nacos-grpc-client-executor-capnacos.demo.net-3] INFO  c.alibaba.nacos.common.remote.client [,] - [bd38cbcc-161e-4541-a630-3b30ca1861ba_config-0] Receive server push request, request = ConfigChangeNotifyRequest, reque
 stId = 12
-2026-08-11 14:19:41.933 [nacos-grpc-client-executor-capnacos.gtjaidemo.net-3] INFO  c.a.n.c.config.impl.ClientWorker [,] - [bd38cbcc-161e-4541-a630-3b30ca1861ba_config-0] [server-push] config changed. dataId=cap-stg.yaml, group=DEFAULT_GROUP,tena
+2026-08-11 14:19:41.933 [nacos-grpc-client-executor-capnacos.demo.net-3] INFO  c.a.n.c.config.impl.ClientWorker [,] - [bd38cbcc-161e-4541-a630-3b30ca1861ba_config-0] [server-push] config changed. dataId=cap-stg.yaml, group=DEFAULT_GROUP,tena
 nt=stg
-2026-08-11 14:19:41.933 [nacos-grpc-client-executor-capnacos.gtjaidemo.net-3] INFO  c.alibaba.nacos.common.remote.client [,] - [bd38cbcc-161e-4541-a630-3b30ca1861ba_config-0] Ack server push request, request = ConfigChangeNotifyRequest, requestId
+2026-08-11 14:19:41.933 [nacos-grpc-client-executor-capnacos.demo.net-3] INFO  c.alibaba.nacos.common.remote.client [,] - [bd38cbcc-161e-4541-a630-3b30ca1861ba_config-0] Ack server push request, request = ConfigChangeNotifyRequest, requestId
  = 12
-2026-08-11 14:19:41.961 [nacos.client.config.listener.task-0] INFO  c.a.n.c.config.impl.ClientWorker [,] - [Config-fixed-stg-capnacos.gtjaidemo.net_8848] [data-received] dataId=cap-stg.yaml, group=DEFAULT_GROUP, tenant=stg, md5=df62e629d31b4a6439
+2026-08-11 14:19:41.961 [nacos.client.config.listener.task-0] INFO  c.a.n.c.config.impl.ClientWorker [,] - [Config-fixed-stg-capnacos.demo.net_8848] [data-received] dataId=cap-stg.yaml, group=DEFAULT_GROUP, tenant=stg, md5=df62e629d31b4a6439
 a35207e7be57a2, type=yaml
-2026-08-11 14:19:41.961 [nacos.client.config.listener.task-0] INFO  c.a.n.client.config.impl.CacheData [,] - [Config-fixed-stg-capnacos.gtjaidemo.net_8848] [notify-listener] task execute in nacos thread, dataId=cap-stg.yaml, group=DEFAULT_GROUP,t
+2026-08-11 14:19:41.961 [nacos.client.config.listener.task-0] INFO  c.a.n.client.config.impl.CacheData [,] - [Config-fixed-stg-capnacos.demo.net_8848] [notify-listener] task execute in nacos thread, dataId=cap-stg.yaml, group=DEFAULT_GROUP,t
 enant=stg, md5=df62e629d31b4a6439a35207e7be57a2, listener=com.alibaba.cloud.nacos.refresh.NacosContextRefresher$1@2ba1faa5
-2026-08-11 14:19:41.961 [nacos.client.config.listener.task-0] INFO  c.a.n.client.config.impl.CacheData [,] - [Config-fixed-stg-capnacos.gtjaidemo.net_8848] [notify-context] dataId=cap-stg.yaml, group=DEFAULT_GROUP,tenant=stg, md5=df62e629d31b4a64
+2026-08-11 14:19:41.961 [nacos.client.config.listener.task-0] INFO  c.a.n.client.config.impl.CacheData [,] - [Config-fixed-stg-capnacos.demo.net_8848] [notify-context] dataId=cap-stg.yaml, group=DEFAULT_GROUP,tenant=stg, md5=df62e629d31b4a64
 39a35207e7be57a2
 2026-08-11 14:19:41.962 [nacos.client.config.listener.task-0] INFO  c.a.c.n.r.NacosContextRefresher [,] - [Nacos Config] Receive Nacos config change: dataId=cap-stg.yaml, group=DEFAULT_GROUP
 2026-08-11 14:19:42.162 [nacos.client.config.listener.task-0] INFO  c.a.c.n.c.NacosConfigDataLoader [,] - [Nacos Config] Load config[dataId=cap-stg.yaml, group=DEFAULT_GROUP] success
 2026-08-11 14:19:42.205 [nacos.client.config.listener.task-0] INFO  o.s.c.e.event.RefreshEventListener [,] - Refresh keys changed: [iSprint.mock]
-2026-08-11 14:19:42.205 [nacos.client.config.listener.task-0] INFO  c.a.n.client.config.impl.CacheData [,] - [Config-fixed-stg-capnacos.gtjaidemo.net_8848] [notify-ok] dataId=cap-stg.yaml, group=DEFAULT_GROUP,tenant=stg, md5=df62e629d31b4a6439a35
+2026-08-11 14:19:42.205 [nacos.client.config.listener.task-0] INFO  c.a.n.client.config.impl.CacheData [,] - [Config-fixed-stg-capnacos.demo.net_8848] [notify-ok] dataId=cap-stg.yaml, group=DEFAULT_GROUP,tenant=stg, md5=df62e629d31b4a6439a35
 207e7be57a2, listener=com.alibaba.cloud.nacos.refresh.NacosContextRefresher$1@2ba1faa5 ,job run cost=244 millis.
 ```
 

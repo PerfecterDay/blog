@@ -89,7 +89,8 @@ db/migration
 mvn flyway:baseline \
   -Dflyway.url=jdbc:mysql://localhost:3306/cap \
   -Dflyway.user=root \
-  -Dflyway.password=123456
+  -Dflyway.locations=classpath:db/migration \
+  -Dflyway.password=root
 ```
 
 Flyway的主要语句有六个，分别是Migrate、Clean、Info、Validata、Baseline、Repair。

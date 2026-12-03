@@ -143,5 +143,5 @@ node index.js
 
 debug : 
 ```
-npx -y @modelcontextprotocol/inspector node /Users/gtja/workspace/blog/AI/mcp-rpoxy/mcp-proxy.js
+npx -y @modelcontextprotocol/inspector node /Users/demo/workspace/blog/AI/mcp-rpoxy/mcp-proxy.js
 ```
