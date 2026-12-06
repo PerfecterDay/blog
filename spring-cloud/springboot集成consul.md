@@ -331,7 +331,7 @@ public class ConsulAutoServiceRegistrationListener implements SmartApplicationLi
 }
 ```
 当收到Springboot的`WebServerInitializedEvent` 事件时，就会开始注册服务。这是 Spring-cloud-consul 的默认机制，如果没有 web 环境，就不会自动注册服务，此时就需要自行注册：
-### 自定义注册-使用tcp health check
+#### 自定义注册-使用tcp health check
 
 以下类可以实现两个功能：
 1. 服务端不启用 Http 服务也能进行服务注册：通过监听`ApplicationStartedEvent`触发注册

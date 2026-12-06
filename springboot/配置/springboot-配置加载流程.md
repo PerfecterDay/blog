@@ -5,14 +5,33 @@
 ```
 SpringApplication.run(String... args)：
 ConfigurableEnvironment environment = prepareEnvironment(listeners, bootstrapContext, applicationArguments);
-|
-SpringApplication.prepareEnvironment(SpringApplicationRunListeners listeners,
-			DefaultBootstrapContext bootstrapContext, ApplicationArguments applicationArguments)：
-listeners.environmentPrepared(bootstrapContext, environment);
+                                    |
+                                    V
+private ConfigurableEnvironment prepareEnvironment(SpringApplicationRunListeners listeners,
+			DefaultBootstrapContext bootstrapContext, ApplicationArguments applicationArguments) {
+    // Create and configure the environment
+    ConfigurableEnvironment environment = getOrCreateEnvironment();
+    configureEnvironment(environment, applicationArguments.getSourceArgs());
+    ConfigurationPropertySources.attach(environment);
+    listeners.environmentPrepared(bootstrapContext, environment);
+    DefaultPropertiesPropertySource.moveToEnd(environment);
+    Assert.state(!environment.containsProperty("spring.main.environment-prefix"),
+            "Environment prefix cannot be set via properties.");
+    bindToSpringApplication(environment);
+    if (!this.isCustomEnvironment) {
+        EnvironmentConverter environmentConverter = new EnvironmentConverter(getClassLoader());
+        environment = environmentConverter.convertEnvironmentIfNecessary(environment, deduceEnvironmentClass());
+    }
+    ConfigurationPropertySources.attach(environment);
+    return environment;
+}
 ```
+  
+`listeners.environmentPrepared(bootstrapContext, environment);`
+
+<center><img src="pics/environmentPrepared_listeners.png" alt=""></center>
 
 `EnvironmentPostProcessorApplicationListener` 监听到 `ApplicationEnvironmentPreparedEvent` 后会调用各种 `EnvironmentPostProcessor` 来处理配置加载到 `Environment` 实例中。常见的 `EnvironmentPostProcessor` 如下：
-
 + `BootstrapConfigFileApplicationListener`
 + `CachedRandomPropertySourceEnvironmentPostProcessor`
 + `CLoudFoundryVcapEnvironmentPostProcessor`
@@ -95,3 +114,8 @@ Spring Framework（以及 Spring Boot）通过一套精密的机制将 `Environm
 3. 后置处理阶段：
    + 对于 `@Value`： `BeanPostProcessor` 使用 SpEL 调用 `Environment.getProperty(key)` 获取值，并注入。
    + 对于 `@ConfigurationProperties` ： `ConfigurationPropertiesBindingPostProcessor` 使用 `Binder` API 扫描 `Environment` 中特定前缀下的所有属性，执行类型转换和宽松绑定，然后将值设置到配置 Bean 的字段上。
+
+## 配置加密
+Spring Boot 并未提供对属性值加密的任何内置支持，但它确实提供了修改 Spring 环境中值的必要挂钩点。EnvironmentPostProcessor 接口允许您在应用程序启动前对环境进行操作。详情请参阅《在应用程序启动前自定义环境或 ApplicationContext》。
+
+如果您需要一种安全的方式来存储凭据和密码，Spring Cloud Vault 项目支持将外部化配置存储在 HashiCorp Vault 中。

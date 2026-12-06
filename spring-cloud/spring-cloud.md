@@ -4,7 +4,7 @@
 > https://docs.spring.io/spring-cloud-commons/reference/index.html
 
 
-`Spring Cloud Context` 为 Spring Cloud 应用程序的 ApplicationContext 提供实用工具和特殊服务（bootstrap context, encryption, refresh scope, and environment endpoints）。 `Spring Cloud Commons` 是一组抽象层和通用类，用于不同 Spring Cloud 实现（如 Spring Cloud Netflix 和 Spring Cloud Consul）。
+`Spring Cloud Context` 为 Spring Cloud 应用程序的 `ApplicationContext` 提供实用工具和特殊服务（bootstrap context, encryption, refresh scope, and environment endpoints）。 `Spring Cloud Commons` 是一组抽象层和通用类，用于不同 Spring Cloud 实现（如 Spring Cloud Netflix 和 Spring Cloud Consul）。
 
 ## Spring Cloud Context
 Spring Boot 对如何使用 Spring 构建应用程序有着明确的见解。例如，它为常见配置文件提供了约定位置，并为常规管理和监控任务提供了端点。Spring Cloud 在此基础上构建，并添加了若干功能，这些功能是系统中许多组件会使用或偶尔需要的。
