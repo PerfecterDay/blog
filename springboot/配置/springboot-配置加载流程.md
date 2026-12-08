@@ -50,6 +50,10 @@ private ConfigurableEnvironment prepareEnvironment(SpringApplicationRunListeners
 
 <center><img src="pics/environmentPostprocessor.png" alt=""></center>
 
+`ConfigDataEnvironmentPostProcessor` -> `ConfigDataEnvironment.processAndApply`
++ SPI机制加载 `ConfigDataLoader` -- `NacosConfigDataLoader` -- `NacosConfigService`
++ SPI机制加载 `ConfigDataLocationResolver` -- `NacosConfigDataLocationResolver`
+
 ### PropertySource
 `PropertySource` 是一个抽象基类，表示key/value 属性值对的源。底层源对象可以是封装 key/value 的任意类型T。比如底层封装 `java.util.Properties` 对象、`java.util.Map` 对象、 `ServletContext` 或 `ServletConfig` 对象（用于访问初始化参数）。 `PropertySource` 还有一个 `String name` 字段，代表每一个 `PropertySource` 对象都有一个关联的名字。 `PropertySource` 重要的方法如下：
 ```

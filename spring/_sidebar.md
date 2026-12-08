@@ -127,6 +127,7 @@
 * [Integration](#)
   * [Spring Rest client](/spring/integration/spring-restclient.md)
   * [Spring 线程池与任务调度](/spring/integration/spring-线程池与任务调度.md)
+  * [Springboot 线程池集成规范](/spring/integration/springboot-线程池集成规范.md)
   * [Spring Cache](#)
     * [理解Spring cache抽象](/spring/integration/cache/理解spring-cache抽象.md)
     * [Spring cahce注解声明](/spring/integration/cache/spring-cache.md)
