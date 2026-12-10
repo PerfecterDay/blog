@@ -1,25 +1,7 @@
 # K8S 集群创建与交互
 {docsify-updated}
-- [K8S 集群创建与交互](#k8s-集群创建与交互)
-    - [使用 podman-desktop 创建 k8s 集群](#使用-podman-desktop-创建-k8s-集群)
-    - [使用 kubectl 与集群交互(https://kubernetes.io/zh-cn/docs/reference/kubectl/cheatsheet/)](#使用-kubectl-与集群交互httpskubernetesiozh-cndocsreferencekubectlcheatsheet)
-      - [Kubectl 上下文和配置](#kubectl-上下文和配置)
-      - [创建对象](#创建对象)
-      - [查看和查找资源](#查看和查找资源)
-      - [版本更新与回退](#版本更新与回退)
-      - [部分更新资源](#部分更新资源)
-      - [编辑资源](#编辑资源)
-      - [对资源进行扩缩](#对资源进行扩缩)
-      - [删除资源](#删除资源)
-      - [与运行中的 Pod 进行交互](#与运行中的-pod-进行交互)
-      - [从容器中复制文件和目录](#从容器中复制文件和目录)
-      - [与 Deployments 和 Services 进行交互](#与-deployments-和-services-进行交互)
-      - [与节点和集群进行交互](#与节点和集群进行交互)
-      - [格式化输出](#格式化输出)
-      - [端口转发](#端口转发)
-      - [调试](#调试)
 
-### 使用 podman-desktop 创建 k8s 集群
+## 使用 podman-desktop 创建 k8s 集群
 1. 安装 podman
 2. 安装 podman-desktop
 3. 安装 kind
@@ -32,9 +14,9 @@
    ```
 6. 打开 podman-desktop, settings->resources->kind -> create new
 
-### 使用 kubectl 与集群交互(https://kubernetes.io/zh-cn/docs/reference/kubectl/cheatsheet/)
+## 使用 kubectl 与集群交互(https://kubernetes.io/zh-cn/docs/reference/kubectl/cheatsheet/)
 
-#### Kubectl 上下文和配置 
+### Kubectl 上下文和配置 
 ```
 kubectl config view # 显示合并的 kubeconfig 配置
 
@@ -75,7 +57,17 @@ alias kx='f() { [ "$1" ] && kubectl config use-context $1 || kubectl config curr
 alias kn='f() { [ "$1" ] && kubectl config set-context --current --namespace $1 || kubectl config view --minify | grep namespace | cut -d" " -f6 ; } ; f'
 ```
 
-#### 创建对象
+### 多集群配置
+也可以将多个 kubeconfig 文件永久合并为一个：
+```
+KUBECONFIG=~/.kube/config:~/.kube/dev-config:~/.kube/prod-config \
+kubectl config view --flatten > ~/.kube/merged-config
+
+kubectl config get-contexts
+kubectl config use-context dev
+```
+
+### 创建对象
 Kubernetes 配置对象可以用 YAML 或 JSON 定义。可以使用的文件扩展名有 .yaml、.yml 和 .json。
 ```
 kubectl apply -f ./my-manifest.yaml           # 创建资源
@@ -131,7 +123,7 @@ data:
   username: $(echo -n "jane" | base64 -w0)
 EOF
 ```
-#### 查看和查找资源
+### 查看和查找资源
 ```
 # get 命令的基本输出
 kubectl get services                          # 列出当前命名空间下的所有 Service
@@ -190,7 +182,7 @@ JSONPATH='{range .items[*]}{@.metadata.name}:{range @.status.conditions[*]}{@.ty
 kubectl get node -o custom-columns='NODE_NAME:.metadata.name,STATUS:.status.conditions[?(@.type=="Ready")].status'
 
 # 不使用外部工具来输出解码后的 Secret
-kubectl get secret my-secret -o go-template='{{range $k,$v := .data}}{{"### "}}{{$k}}{{"\n"}}{{$v|base64decode}}{{"\n\n"}}{{end}}'
+kubectl get secret my-secret -o go-template='{{range $k,$v := .data}}{{"## "}}{{$k}}{{"\n"}}{{$v|base64decode}}{{"\n\n"}}{{end}}'
 
 # 列出被一个 Pod 使用的全部 Secret
 kubectl get pods -o json | jq '.items[].spec.containers[].env[]?.valueFrom.secretKeyRef.name' | grep -v null | sort | uniq
@@ -223,7 +215,7 @@ for pod in $(kubectl get po --output=jsonpath={.items..metadata.name}); do echo 
 kubectl get deployment nginx-deployment --subresource=status
 ```
 
-#### 版本更新与回退
+### 版本更新与回退
 ```
 kubectl set image deployment/frontend www=image:v2               # 滚动更新 "frontend" Deployment 的 "www" 容器镜像
 kubectl rollout history deployment/frontend                      # 检查 Deployment 的历史记录，包括版本
@@ -251,7 +243,7 @@ kubectl annotate pods my-pod icon-                               # 移除注解
 kubectl autoscale deployment foo --min=2 --max=10                # 对 "foo" Deployment 自动扩缩容
 ```
 
-#### 部分更新资源 
+### 部分更新资源 
 ```
 # 部分更新某节点
 kubectl patch node k8s-node-1 -p '{"spec":{"unschedulable":true}}'
@@ -272,13 +264,13 @@ kubectl patch sa default --type='json' -p='[{"op": "add", "path": "/secrets/1", 
 kubectl patch deployment nginx-deployment --subresource='scale' --type='merge' -p '{"spec":{"replicas":2}}'
 ```
 
-#### 编辑资源
+### 编辑资源
 ```
 kubectl edit svc/docker-registry                      # 编辑名为 docker-registry 的服务
 KUBE_EDITOR="nano" kubectl edit svc/docker-registry   # 使用其他编辑器
 ```
 
-#### 对资源进行扩缩
+### 对资源进行扩缩
 ```
 kubectl scale --replicas=3 rs/foo                                 # 将名为 'foo' 的副本集扩缩到 3 副本
 kubectl scale --replicas=3 -f foo.yaml                            # 将在 "foo.yaml" 中的特定资源扩缩到 3 个副本
@@ -286,7 +278,7 @@ kubectl scale --current-replicas=2 --replicas=3 deployment/mysql  # 如果名为
 kubectl scale --replicas=5 rc/foo rc/bar rc/baz                   # 扩缩多个副本控制器
 ```
 
-#### 删除资源 
+### 删除资源 
 ```
 kubectl delete -f ./pod.json                                              # 删除在 pod.json 中指定的类型和名称的 Pod
 kubectl delete pod unwanted --now                                         # 删除 Pod 且无宽限期限（无优雅时段）
@@ -297,7 +289,7 @@ kubectl -n my-ns delete pod,svc --all                                     # 删�
 kubectl get pods  -n mynamespace --no-headers=true | awk '/pattern1|pattern2/{print $1}' | xargs  kubectl delete -n mynamespace pod
 ```
 
-#### 与运行中的 Pod 进行交互 
+### 与运行中的 Pod 进行交互 
 ```
 kubectl logs my-pod                                 # 获取 Pod 日志（标准输出）
 kubectl logs -l name=myLabel                        # 获取含 name=myLabel 标签的 Pod 的日志（标准输出）
@@ -322,7 +314,7 @@ kubectl top pod POD_NAME --containers               # 显示给定 Pod 和其中
 kubectl top pod POD_NAME --sort-by=cpu              # 显示给定 Pod 的指标并且按照 'cpu' 或者 'memory' 排序
 ```
 
-#### 从容器中复制文件和目录 
+### 从容器中复制文件和目录 
 ```
 kubectl cp /tmp/foo_dir my-pod:/tmp/bar_dir            # 将 /tmp/foo_dir 本地目录复制到远程当前命名空间中 Pod 中的 /tmp/bar_dir
 kubectl cp /tmp/foo my-pod:/tmp/bar -c my-container    # 将 /tmp/foo 本地文件复制到远程 Pod 中特定容器的 /tmp/bar 下
@@ -330,7 +322,7 @@ kubectl cp /tmp/foo my-namespace/my-pod:/tmp/bar       # 将 /tmp/foo 本地文�
 kubectl cp my-namespace/my-pod:/tmp/foo /tmp/bar       # 将 /tmp/foo 从远程 Pod 复制到本地 /tmp/bar
 ```
 
-#### 与 Deployments 和 Services 进行交互
+### 与 Deployments 和 Services 进行交互
 ```
 kubectl logs deploy/my-deployment                         # 获取一个 Deployment 的 Pod 的日志（单容器例子）
 kubectl logs deploy/my-deployment -c my-container         # 获取一个 Deployment 的 Pod 的日志（多容器例子）
@@ -342,7 +334,7 @@ kubectl port-forward deploy/my-deployment 5000:6000       # 侦听本地端口 5
 kubectl exec deploy/my-deployment -- ls                   # 在 Deployment 里的第一个 Pod 的第一个容器里运行命令（单容器和多容器例子）
 ```
 
-#### 与节点和集群进行交互
+### 与节点和集群进行交互
 ```
 kubectl cordon my-node                                                # 标记 my-node 节点为不可调度
 kubectl drain my-node                                                 # 对 my-node 节点进行清空操作，为节点维护做准备
@@ -359,7 +351,7 @@ kubectl get nodes -o='custom-columns=NodeName:.metadata.name,TaintKey:.spec.tain
 kubectl taint nodes foo dedicated=special-user:NoSchedule
 ```
 
-#### 格式化输出 
+### 格式化输出 
 输出格式	描述
 + `-o=custom-columns=<spec>`:	使用逗号分隔的自定义列来打印表格
 + `-o=custom-columns-file=<filename>`:	使用 <filename> 文件中的自定义列模板打印表格
@@ -386,7 +378,7 @@ kubectl get pods -A -o=custom-columns='DATA:spec.containers[?(@.image!="registry
 kubectl get pods -A -o=custom-columns='DATA:metadata.*'
 ```
 
-#### 端口转发
+### 端口转发
 转发一个或多个本地端口到某 Pod。
 
 使用资源类型/名称（例如 deployment/mydeployment）来选择 Pod。 如果省略，资源类型默认为 “pod”。
@@ -421,7 +413,7 @@ kubectl port-forward --address localhost,10.19.21.23 pod/mypod 8888:5000
 kubectl port-forward pod/mypod :5000
 ```
 
-#### 调试
+### 调试
 ```
 kubectl proxy & // 开启代理转发后可以使用 curl 直接访问 apiserver 的接口
 curl http://127.0.0.1:8001/apis/samplecontroller.k8s.io/v1alpha1/namespaces/default/foos?watch=true
