@@ -37,4 +37,6 @@
 JDK 9 之后可以使用
 ```
 -Xlog:gc*:file="gc.log":tags,time,uptime,level:filecount=10,filesize=10M
+
+-Xlog:gc*,gc+heap=debug,gc+ergo=info,gc+age=trace,safepoint:file=/data/logs/gc.log:time,uptime,level,tags:filecount=10,filesize=100M
 ```

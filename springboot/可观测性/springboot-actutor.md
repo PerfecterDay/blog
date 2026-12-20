@@ -178,7 +178,19 @@ DispatcherServletAutoConfiguration
 DispatcherServlet
 ```
 
-## 为什么建议生产环境分开端口
+## 生产配置
+| 层级 | 安全措施 |
+| --- | --- |
+| Spring Boot | 独立 management port |
+| Actuator | 只暴露 health、prometheus |
+| Kubernetes Service | 只暴露业务端口 |
+| Ingress / Gateway | 禁止转发 actuator 路径 |
+| NetworkPolicy | 只允许监控 Pod 访问管理端口 |
+| Spring Security | 对管理端口增加认证 |
+| Health | 隐藏组件详情和敏感信息 |
+
+为什么建议生产环境分开端口 ？  
+
 1. 安全隔离
 Actuator 有很多敏感端点：
 + /actuator/env → 全量配置，可能有密码
