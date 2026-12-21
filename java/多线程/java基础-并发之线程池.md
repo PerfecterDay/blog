@@ -72,7 +72,7 @@ JDK1.5 提供了一个 `Executors` 工厂来生产线程池，该工厂里包含
 ``` 
 
 1. **int corePoolSize**（线程池的基本大小）：当提交一个任务到线程池时，线程池会创建一个线程来执行任务，即使其他空闲的核心线程能够执行新任务也会创建线程，等到需要执行的任务数大于线程池基本大小时就不再创建。如果调用了线程池的 `prestartAllCoreThreads()` 方法，线程池会提前创建并启动所有核心线程。
-2. **int maximumPoolSize**（线程池最大大小）：线程池允许创建的最大线程数。如果队列满了，并且已创建的线程数小于最大线程数，则线程池会再创建新的线程执行任务。值得注意的是如果使用了无界的任务队列这个参数就没什么效果。
+2. **int maximumPoolSize**（线程池最大大小）：线程池允许创建的最大线程数。如果队列满了，并且已创建的线程数小于最大线程数，则线程池会再创建新的线程执行任务。**值得注意的是如果使用了无界的任务队列这个参数就没什么效果。**
 3. **long keepAliveTime**（线程活动保持时间）：线程池的工作线程空闲后，保持存活的时间。所以如果任务很多，并且每个任务执行的时间比较短，可以调大这个时间，提高线程的利用率。
 4. **TimeUnit unit**（线程活动保持时间的单位）：可选的单位有天（DAYS），小时（HOURS），分钟（MINUTES），毫秒(MILLISECONDS)，微秒(MICROSECONDS, 千分之一毫秒)和毫微秒(NANOSECONDS, 千分之一微秒)。
 5. **BlockingQueue<Runnable> workQueue**（任务队列）：用于保存等待执行的任务的阻塞队列。可以选择以下几个阻塞队列：
@@ -80,8 +80,8 @@ JDK1.5 提供了一个 `Executors` 工厂来生产线程池，该工厂里包含
     2. `LinkedBlockingQueue` ：一个基于链表结构的阻塞队列，此队列按FIFO （先进先出） 排序元素，吞吐量通常要高于 `ArrayBlockingQueue` 。静态工厂方法`Executors.newFixedThreadPool()`使用了这个队列。
     3. `SynchronousQueue` ：一个不存储元素的阻塞队列。每个插入操作必须等到另一个线程调用移除操作，否则插入操作一直处于阻塞状态，吞吐量通常要高于 `LinkedBlockingQueue` ，静态工厂方法 `Executors.newCachedThreadPool` 使用了这个队列。
     4. `PriorityBlockingQueue` ：一个具有优先级得无限阻塞队列。
-6. **ThreadFactory threadFactory**：用于设置创建线程的工厂，可以通过线程工厂给每个创建出来的线程设置更有意义的名字，Debug和定位问题时非常又帮助。
-7. **RejectedExecutionHandler handler**（饱和策略）：当队列和线程池都满了，说明线程池处于饱和状态，那么必须采取一种策略处理提交的新任务。这个策略默认情况下是AbortPolicy，表示无法处理新任务时抛出异常。以下是JDK1.5提供的四种策略:
+6. **ThreadFactory threadFactory**：用于设置**创建线程的工厂**，可以通过线程工厂给每个创建出来的线程设置更有意义的名字，Debug和定位问题时非常又帮助。
+7. **RejectedExecutionHandler handler**（饱和策略）：当队列和线程池都满了，说明线程池处于饱和状态，那么必须采取一种策略处理提交的新任务。这个策略默认情况下是 `AbortPolicy` ，表示无法处理新任务时抛出异常。以下是JDK1.5提供的四种策略:
     1. `AbortPolicy` ：直接抛出异常。
     2. `CallerRunsPolicy` ：只用调用者所在线程来运行任务。
     3. `DiscardOldestPolicy` ：丢弃队列里最近的一个任务，并执行当前任务。
@@ -95,6 +95,10 @@ maximumPoolSize - 50
 ArrayBlockingQueue(500)
 keepAliveTime - 600000L(ms) -> 600s -> 10分钟
 ```
+
+假设 `corePoolSize = 4、maximumPoolSize = 8、keepAliveTime = 60s`：
+1. 目前线程数 <= corePoolSize（例如 4 个以下）即使闲置超过 60 秒，也不会被回收，会一直留在池里等新任务。
+2. 如果 线程数 > corePoolSize（例如 7个），多出來的那 3 個非核心執行緒，只要闲置超過 60 秒，就会被回收，直到池內數量回到 4 個为止。
 
 ### 向线程池提交任务
 我们可以使用`execute`提交的任务，但是`execute`方法没有返回值，所以无法判断任务知否被线程池执行成功。通过以下代码可知`execute`方法输入的任务是一个 `Runnable` 类的实例。
@@ -116,7 +120,18 @@ void execute(Runnable command);
 1. `shutdown()` 的原理是只是将线程池的状态设置成 `SHUTDOWN` 状态，然后中断所有没有正在执行任务的线程。
 2. `shutdownNow()` 的原理是遍历线程池中的工作线程，然后逐个调用线程的 `interrupt()` 方法来中断线程，所以无法响应中断的任务可能永远无法终止。 `shutdownNow()` 会首先将线程池的状态设置成 `STOP` ，然后尝试停止所有的正在执行或暂停任务的线程，并返回等待执行任务的列表。
 
-只要调用了这两个关闭方法的其中一个，`isShutdown`方法就会返回true。当所有的任务都已关闭后,才表示线程池关闭成功，这时调用`isTerminaed`方法会返回true。至于我们应该调用哪一种方法来关闭线程池，应该由提交到线程池的任务特性决定，通常调用 `shutdown` 来关闭线程池，如果任务不一定要执行完，则可以调用`shutdownNow`。
+只要调用了这两个关闭方法的其中一个，`isShutdown`方法就会返回 `true` 。当所有的任务都已关闭后,才表示线程池关闭成功，这时调用 `isTerminaed` 方法会返回 `true` 。至于我们应该调用哪一种方法来关闭线程池，应该由提交到线程池的任务特性决定，通常调用 `shutdown` 来关闭线程池，如果任务不一定要执行完，则可以调用 `shutdownNow` 。
+
+### 更多的控制
++ `public boolean prestartCoreThread()` : 启动一个核心线程
++ `void ensurePrestart()` ： 和 `prestartCoreThread` 一样，但是即使 corePoolSize = 0, 也会启动一个核心线程
++ `public int prestartAllCoreThreads()` ：启动所有核心线程
++ `public void allowCoreThreadTimeOut(boolean value)` ： 是否允许回收核心线程，如果为 true ，则当核心线程空闲时间超过 keepAliveTime 时，也会被回收
+
+扩展接口：
++ `protected void beforeExecute(Thread t, Runnable r) {}`
++ `protected void afterExecute(Runnable r, Throwable t) {}`
++ `protected void terminated() {}`
 
 ### 线程池使用总结
 下面总结了在使用连接池时应该做的事 ：
@@ -129,14 +144,11 @@ void execute(Runnable command);
 当提交一个新任务到线程池时，线程池的处理流程如下：
 
 1. 首先线程池判断核心线程池是否已满(corePoolSize)？没满（线程数&lt;corePoolSize），即使有空闲线程，也会创建一个工作线程来执行任务。满了（已经达到核心线程数）则进入下一步。
-2. 看看是否有空闲线程可用，有空闲线程则使用空闲线程执行任务；若无空闲线程，则进入下一步。
-3. 线程池判断工作队列是否已满？没满，则将新提交的任务存储在工作队列里。满了，则进入下一步。
-4. 最后线程池判断线程池是否已达最大线程数（maximumPoolSize）？没满，则创建一个新的工作线程来执行任务，满了，则交给饱和策略来处理这个任务。
+2. 线程池判断工作队列是否已满？没满，则将新提交的任务存储在工作队列里。满了，则进入下一步。
+3. 最后线程池判断线程池是否已达最大线程数（maximumPoolSize）？没满，则创建一个新的工作线程来执行任务，满了，则交给饱和策略来处理这个任务。
+
 如下图所示：
-
 <center><img src="pics/Java线程池主要工作流程.jpg" width="50%"></center>
-
-注意：上述第二步 --> 看看是否有空闲线程可用，有空闲线程则使用空闲线程执行任务；若无空闲线程，则进入下个流程。没有在图中体现出来。
 
 ### 源码分析
 ```

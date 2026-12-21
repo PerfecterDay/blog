@@ -1,7 +1,8 @@
 # Spring 线程池与任务调度
 {docsify-updated}
 
-> https://docs.spring.io/spring-framework/reference/integration/scheduling.html
+> https://docs.spring.io/spring-framework/reference/integration/scheduling.html  
+> https://docs.spring.io/spring-boot/reference/features/task-execution-and-scheduling.html
 
 ## TaskExecutor
 `TaskExecutor` 最初的设计目的是为其他Spring组件提供线程池抽象功能，使其在需要时能够复用线程池。诸如 `ApplicationEventMulticaster` 、JMS的 `AbstractMessageListenerContainer` 以及 `Quartz` 集成等组件，均通过 `TaskExecutor` 抽象实现线程池管理。如果 `Bean` 需要线程池行为，同样可以利用此抽象机制满足自身需求。
@@ -43,7 +44,27 @@ ThreadPoolTaskExecutor taskExecutor() {
 
 如果需使用多个装饰器，可借助 `org.springframework.core.task.support.CompositeTaskDecorator` 实现多个装饰器的顺序执行。
 
-如果不在代码中自定义 bean 的方式配置 `ThreadPoolTaskExecutor` ，同时我们启用了 `@EnableAsync` 时， Spring 会自动注入一个 `ThreadPoolTaskExecutor` 的 bean，我们可以通过以下属性配置它：
+## Springboot 配置
+Springboot 的默认线程池配置类是 `TaskExecutionAutoConfiguration` , 如果不在代码中自定义 bean 的方式配置 `ThreadPoolTaskExecutor` ，同时我们启用了 `@EnableAsync` 时， Springboot 会自动注入一个 `ThreadPoolTaskExecutor` 的 bean，默认的配置如下：
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `spring.task.execution.pool.core-size` | `8` | 核心线程数 |
+| `spring.task.execution.pool.max-size` | `Integer.MAX_VALUE` | 最大线程数（队列无界时通常不会触发扩容） |
+| `spring.task.execution.pool.queue-capacity` | `Integer.MAX_VALUE` | 队列容量（默认接近无界），如果 `queue-capacity` > 0，则使用 `LinkedBlockingQueue` ，否则使用 `SynchronousQueue` |
+| `spring.task.execution.pool.keep-alive` | `60s` | 空闲线程存活时间 |
+| `spring.task.execution.pool.allow-core-thread-timeout` | `true` | 是否允许核心线程超时回收 |
+| `spring.task.execution.thread-name-prefix` | `task-` | 线程名前缀 |
+| `spring.task.execution.shutdown.await-termination` | `false` | 关闭时是否等待任务完成 |
+| `spring.task.execution.shutdown.await-termination-period` | 未设置（空） | 最长等待时长 |
+
+没有暴露出来的配置项的默认值：
++ `rejectedExecutionHandler` : `ThreadPoolExecutor.AbortPolicy`
++ `threadFactory` : `CustomizableThreadCreator.createThread()`
+
+可以通过 `ThreadPoolTaskExecutor.initializeExecutor` 方法跟踪上述过程。
+
+可以通过以下属性配置它：
 ```
 spring:
   task:
@@ -57,6 +78,24 @@ spring:
       shutdown:
         await-termination: true
         await-termination-period: 30s
+```
+
+Spring Boot 的 `spring.task.execution.*` 属性本身不直接暴露 `RejectedExecutionHandler` 和 `ThreadFactory` 的配置，因此通常通过 `@Bean` 显式配置：
+```
+@Bean("bizExecutor")
+  public ThreadPoolTaskExecutor bizExecutor() {
+      ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+      executor.setCorePoolSize(4);
+      executor.setMaxPoolSize(16);
+      executor.setQueueCapacity(200);
+      executor.setKeepAliveSeconds(60);
+      executor.setThreadNamePrefix("biz-exec-");
+      // 关键：设置拒绝策略
+      executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+      executor.setThreadFactory((r)-> new Thread(r));
+      executor.initialize();
+      return executor;
+  }
 ```
 
 #### 使用Spring Async
