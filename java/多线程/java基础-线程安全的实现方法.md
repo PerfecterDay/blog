@@ -54,10 +54,19 @@
 #### 线程本地存储 ThreadLocal
 
 如果一段代码中所需要的数据必须与其他代码共享，那就看看这些共享数据的代码是否能保证在同一个线程中执行。如果能保证，我们就可以把共享数据的可见范围限制在同一个线程之内，这样，无须同步也能保证线程之间不出现数据争用的问题。
+```
+public abstract class RequestContextHolder {
+	private static final ThreadLocal<RequestAttributes> requestAttributesHolder =
+			new NamedThreadLocal<>("Request attributes");
+
+	private static final ThreadLocal<RequestAttributes> inheritableRequestAttributesHolder =
+			new NamedInheritableThreadLocal<>("Request context");
+}
+```
 
 Java中，可以通过`java.lang.ThreadLocal`类来实现线程本地存储的功能。每一个线程 Thread 对象中都有一个名为`threadLocals`的属性引用一个`ThreadLocal.ThreadLocalMap`对象，**这个对象存储了一组以`ThreadLocal`为键，以本地线程变量(ThreadLocal 对象中存的值)为值的 K-V 值对，`ThreadLocal` 对象就是当前线程的`ThreadLocalMap`的访问入口，使用这个值就可以在线程K-V值对中找回对应的本地线程变量。**
 
-直观表述为：每个 `Thread` 对象都保存了一个 `ThreadLocal.ThreadLocalMap<ThreadLocal,Object>` 的 `Map` ，当线程执行 `ThreadLocal` 的 `get/set` 方法时，就是使用当前的 `ThreadLocal` 对象作为 `key` 去当前线程的 `ThreadLocalMap` 中读取/保存数据。 
+直观表述为：**每个 `Thread` 对象都保存了一个 `ThreadLocal.ThreadLocalMap<ThreadLocal,Object>` 的 `Map` ，当线程执行 `ThreadLocal` 的 `get/set` 方法时，就是使用当前的 `ThreadLocal` 对象作为 `key` 去当前线程的 `ThreadLocalMap` 中读取/保存数据。**
 
 <center>
 <img src="pics/threadlocal.jpg" width="45%">

@@ -27,7 +27,7 @@ JDK1.5 提供了一个 `Executors` 工厂来生产线程池，该工厂里包含
 1. `newCachedThreadPool()`: 创建一个具有缓存功能的线程池，系统根据需要创建线程，这些线程将会被缓存到线程池中
 2. `newFixedThreadPool(int nThreads)`: 创建一个可重用的、具有固定线程数的线程池
 3. `newSingleThreadExecutor()`: 创建一个只有单线程的线程池
-4. `newScheduledThreadPool(int corePoolSize )`: 创建一个具有固定线程数的线程池，它可以在指定延迟后执行线程任务。corePoolSize指池中保存的线程数，即使线程是空闲的也保存下来
+4. `newScheduledThreadPool(int corePoolSize )`: 创建一个具有固定线程数的线程池，它可以在指定延迟后执行线程任务。 `corePoolSize` 指池中保存的线程数，即使线程是空闲的也保存下来
 5. `newSingleThreadScheduledExecutor()`: 创建一个只有单线程的线程池，它可以在指定延迟后执行线程任务。
 
 ## 自定义线程池
@@ -117,16 +117,73 @@ void execute(Runnable command);
 ### 线程池的关闭
 我们可以通过调用线程池的`shutdown()`或`shutdownNow()`方法来关闭线程池，但是它们的实现原理不同：
 
-1. `shutdown()` 的原理是只是将线程池的状态设置成 `SHUTDOWN` 状态，然后中断所有没有正在执行任务的线程。
-2. `shutdownNow()` 的原理是遍历线程池中的工作线程，然后逐个调用线程的 `interrupt()` 方法来中断线程，所以无法响应中断的任务可能永远无法终止。 `shutdownNow()` 会首先将线程池的状态设置成 `STOP` ，然后尝试停止所有的正在执行或暂停任务的线程，并返回等待执行任务的列表。
+1. `public void shutdown()` 只是将线程池的状态设置成 `SHUTDOWN` 状态，启动有序关闭过程，在此过程中，已提交的任务将继续执行，但不再接受新任务。如果系统已处于关闭状态，调用此方法不会产生额外效果。此方法不会等待已提交的任务执行完成。调用 `shutdown()` 的线程如需等待任务执行完成，请使用 `awaitTermination(...)` 。
+2. `public List<Runnable> shutdownNow()` 尝试停止所有正在执行的任务，暂停待处理任务的处理，并返回一个包含待执行任务的列表。当此方法返回时，这些任务将从任务队列中清除（移除）。此方法不会等待正在执行的任务结束。若需等待任务结束，请使用 `awaitTermination(...)` 。该方法会遍历线程池中的工作线程，然后逐个调用线程的 `interrupt()` 方法来中断线程，所以无法响应中断的任务可能永远无法终止。 
 
 只要调用了这两个关闭方法的其中一个，`isShutdown`方法就会返回 `true` 。当所有的任务都已关闭后,才表示线程池关闭成功，这时调用 `isTerminaed` 方法会返回 `true` 。至于我们应该调用哪一种方法来关闭线程池，应该由提交到线程池的任务特性决定，通常调用 `shutdown` 来关闭线程池，如果任务不一定要执行完，则可以调用 `shutdownNow` 。
+
+一句话记忆：
+- `shutdown()`：通知线程池该下班了。
+- `shutdownNow()`：尝试让你现在停止工作。
+- `awaitTermination()`：我在这里等你下班。是否需要调用的关键在于：你是否需要确保线程池中的任务完成之后，当前线程才能继续执行后续操作。
+
+什么场景下需要 `awaitTermination()` 呢？ 看下边这段代码：
+```
+executor.submit(() -> {
+    saveDataToDatabase();
+});
+
+executor.shutdown();
+dataSource.close();
+```
+这段代码存在问题。因为 `shutdown()` 不会等待任务完成就会关闭数据库连接，这时候如果线程池中还有任务没有执行完，那么这些任务就会因为数据库连接关闭而执行失败。正确方式：
+```
+executor.shutdown();
+if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
+    executor.shutdownNow();
+}
+dataSource.close();
+```
+
+生产级的关闭线程池的方式：
+```
+public static void shutdownGracefully(
+        ExecutorService executor) {
+    // 第一阶段：停止接收新任务
+    executor.shutdown();
+
+    try {
+        // 第二阶段：等待任务执行完成
+        if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
+
+            // 第三阶段：超时后尝试中断任务
+            List<Runnable> unfinishedTasks =
+                    executor.shutdownNow();
+
+            System.out.println(
+                    "未执行任务数量：" + unfinishedTasks.size());
+
+            // 第四阶段：再次等待线程池终止
+            if (!executor.awaitTermination(10, TimeUnit.SECONDS)) {
+                System.err.println("线程池未能完全终止");
+            }
+        }
+
+    } catch (InterruptedException e) {
+        // 当前关闭线程被中断，尝试立即关闭线程池
+        executor.shutdownNow();
+
+        // 恢复中断标志
+        Thread.currentThread().interrupt();
+    }
+}
+```
 
 ### 更多的控制
 + `public boolean prestartCoreThread()` : 启动一个核心线程
 + `void ensurePrestart()` ： 和 `prestartCoreThread` 一样，但是即使 corePoolSize = 0, 也会启动一个核心线程
 + `public int prestartAllCoreThreads()` ：启动所有核心线程
-+ `public void allowCoreThreadTimeOut(boolean value)` ： 是否允许回收核心线程，如果为 true ，则当核心线程空闲时间超过 keepAliveTime 时，也会被回收
++ `public void allowCoreThreadTimeOut(boolean value)` ： 是否允许回收核心线程，如果为 true ，则当核心线程空闲时间超过 `keepAliveTime` 时，也会被回收
 
 扩展接口：
 + `protected void beforeExecute(Thread t, Runnable r) {}`

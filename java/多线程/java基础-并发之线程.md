@@ -14,16 +14,16 @@
 线程的常见属性包括：**线程所属的线程组**、**线程优先级**、**是否是Daemon线程**等。  
 
 1. **优先级**  
-	每个线程都有一个优先级，默认情况下，一个线程继承它的父线程的优先级。可以调用 `Thread.setPriority()` 方法为线程设置优先级。可以将优先级设置为 MIN_PRIORITY（1） 和 MAX_PRIORITY（10） 之间的
+	每个线程都有一个优先级，默认情况下，一个线程继承它的父线程的优先级。可以调用 `Thread.setPriority()` 方法为线程设置优先级。可以将优先级设置为 `MIN_PRIORITY（1）` 和 `MAX_PRIORITY（10）` 之间的
 	任何值。但是线程的优先级高度依赖于操作系统和JVM平台实现的，不要把程序的正确性依赖于优先级。  
 
 2. **守护线程**  
-	Daemon线程是一种支持型线程，因为它主要被用作程序中**后台调度以及支持性工作**。这意味着，当一个Java虚拟机中**不存在非Daemon线程的时候，Java虚拟机将会退出**。可以通过调用`Thread.setDaemon(true)`将线程设置为Daemon线程，必须在**启动（调用 start）线程之前**调用。  
-	Daemon线程被用作完成支持性工作，但是在Java虚拟机退出时,Daemon线程中的finally块并不一定会执行。
+	Daemon线程是一种支持型线程，因为它主要被用作程序中**后台调度以及支持性工作**。这意味着，当一个Java虚拟机中**不存在非Daemon线程的时候，Java虚拟机将会退出**。可以通过调用`Thread.setDaemon(true)`将线程设置为Daemon线程，必须在**启动（调用 `start` ）线程之前**调用。  
+	Daemon线程被用作完成支持性工作，但是在Java虚拟机退出时,Daemon线程中的 `finally` 块并不一定会执行。
 
 3. **未捕获异常处理器** 
-	线程的run方法不能抛出任何被检测的异常，但是，不被检测的异常会导致线程终止。在这种情况下，线程就死亡了。
-	Java线程提供了为捕获异常的处理器，该处理器必须实现一个 `Thread.UncaughtExceptionHandler` 接口，该接口只有一个 `void uncaughtException(Thread t, Throwable e)` 接口，可以使用线程实例对象的`setUncaughtExceptionHandler` 方法为线程安装处理器，也可以调用 Thread 类的静态方法 `setDefaultUncaughtExceptionHandler` 为所有线程安装一个默认的未捕获异常处理器。  
+	线程的run方法不能抛出任何被检测的异常，但是，不被检测的异常会导致线程终止。在这种情况下，线程就**死亡**了。
+	Java线程提供了为捕获异常的处理器，该处理器必须实现一个 `Thread.UncaughtExceptionHandler` 接口，该接口只有一个 `void uncaughtException(Thread t, Throwable e)` 接口，可以使用线程实例对象的`setUncaughtExceptionHandler` 方法为线程安装处理器，也可以调用 `Thread` 类的静态方法 `setDefaultUncaughtExceptionHandler` 为所有线程安装一个默认的未捕获异常处理器。  
 	如果没有调用上述方法为线程安装异常处理器，此时的处理器就是线程所属的 `ThreadGroup` 对象。
 
 4. **`ThreadGroup`**  
@@ -38,13 +38,13 @@
 <center><img src="pics/thread-state.jpg" width=60% heght=60% /></center>
 
 1. 阻塞  
-	当一个线程获取一个内部的对象锁（而不是java.util.concurrent库中的锁），而该锁被其他线程持有，则该线程进入阻塞状态。当其他线程释放锁，且调度器允许本线程获取锁时，该线程变为非阻塞状态。
+	当一个线程获取一个内部的对象锁（而不是 `java.util.concurrent` 库中的锁），而该锁被其他线程持有，则该线程进入阻塞状态。当其他线程释放锁，且调度器允许本线程获取锁时，该线程变为非阻塞状态。
 2. 等待  
 	当线程等待另一个线程通知调度器一个条件时，它自己进入等待状态（主动进入）。被阻塞状态与等待状态是有很大的不同的。
 
 <center><img src="pics/thread-state-transform.png" width=60% heght=60% /></center>
 
-注意：上图中的 WAITING/TIME_WAITING 状态不能直接转换到 RUNNABLE 状态，而是先转换到 BLOCKED 状态，获取到锁后才能转换到 RUNNABLE 状态。如果这时候正好没有其它线程在争取锁，那么被唤醒的线程可以直接获取锁进入 RUNNABLE 状态。
+注意：上图中的 `WAITING/TIME_WAITING` 状态不能直接转换到 `RUNNABLE` 状态，而是先转换到 `BLOCKED` 状态，获取到锁后才能转换到 `RUNNABLE` 状态。如果这时候正好没有其它线程在争取锁，那么被唤醒的线程可以直接获取锁进入 `RUNNABLE` 状态。
 
 ```
 /*NEW- thread object created, but not started.
@@ -164,11 +164,11 @@ Thread-dump 输出线程处于 `RUNNABLE` 状态：
 
 ### interrupt
 中断是向线程发出的一个信号，指示其停止当前操作并执行其他任务。线程如何响应中断由程序员决定，但通常情况下，线程会终止运行。  
-线程通过调用待中断线程的 `Thread` 对象上的 `interrupt` 方法来发送中断。为了使中断机制正常工作，被中断的线程必须支持自身的中断功能。
+线程通过调用待中断线程的 `Thread` 对象上的 `interrupt()` 方法来发送中断。为了使中断机制正常工作，被中断的线程必须支持自身的中断功能。
 
 具体来说，当对一个线程，调用 `interrupt()` 时，
-+ 如果线程处于被阻塞状态（例如处于sleep, wait, join 等状态），那么线程将立即退出被阻塞状态，并抛出一个 `InterruptedException` 异常。仅此而已。
-+ 如果线程处于正常活动状态，那么会将该线程的中断标志设置为 `true` ，仅此而已。被设置中断标志的线程将继续正常运行，不受影响。 `interrupt()` 并不能真正的中断线程，需要被调用的线程自己进行配合检查中断标志才行。
++ 如果线程处于被阻塞状态（例如处于sleep, wait, join 等状态），那么线程将立即退出被阻塞状态，并抛出一个 `InterruptedException` 异常。仅此而已。注意，线程的 `interrupted` 标志位会被清除。
++ 如果线程处于正常活动状态，那么会将该线程的中断标志 `interrupted` 设置为 `true` ，仅此而已。被设置中断标志的线程将继续正常运行，不受影响。 `interrupt()` 并不能真正的中断线程，需要被调用的线程自己进行配合检查中断标志才行。
 
 线程有责任使用静态 `Thread.interrupted()` 或实例 `isInterrupted()` 方法定期检查中断状态。这些方法的区别在于，静态 `Thread.interrupted()` 会清除中断标志，而 `isInterrupted()` 不会。此外，任何通过抛出  `InterruptedException` 退出方法的方法，在退出时都会清除中断状态。
 

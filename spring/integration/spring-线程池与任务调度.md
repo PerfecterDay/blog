@@ -45,7 +45,7 @@ ThreadPoolTaskExecutor taskExecutor() {
 如果需使用多个装饰器，可借助 `org.springframework.core.task.support.CompositeTaskDecorator` 实现多个装饰器的顺序执行。
 
 ## Springboot 配置
-Springboot 的默认线程池配置类是 `TaskExecutionAutoConfiguration` , 如果不在代码中自定义 bean 的方式配置 `ThreadPoolTaskExecutor` ，同时我们启用了 `@EnableAsync` 时， Springboot 会自动注入一个 `ThreadPoolTaskExecutor` 的 bean，默认的配置如下：
+如果上下文中不存在 `Executor` bean，Spring Boot 会使用默认线程池配置类 `TaskExecutionAutoConfiguration`自动配置一个 `AsyncTaskExecutor` 。当启用虚拟线程时（使用 Java 21 及以上版本，且 `spring.threads.virtual.enabled` 设置为 `true` ），这将是一个使用虚拟线程的 `SimpleAsyncTaskExecutor` ；否则，它将是一个采用合理默认设置的 `ThreadPoolTaskExecutor` 。默认的配置如下(在 `TaskExecutionProperties` 类中)：
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ Springboot 的默认线程池配置类是 `TaskExecutionAutoConfiguration` , 如
 | `spring.task.execution.pool.allow-core-thread-timeout` | `true` | 是否允许核心线程超时回收 |
 | `spring.task.execution.thread-name-prefix` | `task-` | 线程名前缀 |
 | `spring.task.execution.shutdown.await-termination` | `false` | 关闭时是否等待任务完成 |
-| `spring.task.execution.shutdown.await-termination-period` | 未设置（空） | 最长等待时长 |
+| `spring.task.execution.shutdown.await-termination-period` | 未设置（`null`） | 最长等待时长 |
 
 没有暴露出来的配置项的默认值：
 + `rejectedExecutionHandler` : `ThreadPoolExecutor.AbortPolicy`
@@ -64,7 +64,7 @@ Springboot 的默认线程池配置类是 `TaskExecutionAutoConfiguration` , 如
 
 可以通过 `ThreadPoolTaskExecutor.initializeExecutor` 方法跟踪上述过程。
 
-可以通过以下属性配置它：
+可以通过以下属性配置默认线程池：
 ```
 spring:
   task:
@@ -97,6 +97,18 @@ Spring Boot 的 `spring.task.execution.*` 属性本身不直接暴露 `RejectedE
       return executor;
   }
 ```
+
+除非定义了自定义的 `Executor` Bean，否则以下组件将使用自动配置的 `AsyncTaskExecutor` ：
++ Execution of asynchronous tasks using @EnableAsync, unless a bean of type AsyncConfigurer is defined.
++ Asynchronous handling of Callable return values from controller methods in Spring for GraphQL.
++ Asynchronous request handling in Spring MVC.
++ Support for blocking execution in Spring WebFlux.
++ Utilized for inbound and outbound message channels in Spring WebSocket.
++ Bootstrap executor for JPA, based on the bootstrap mode of JPA repositories.
++ Bootstrap executor for background initialization of beans in the ApplicationContext.
+
+
+
 
 #### 使用Spring Async
 使用自定义线程池有两种方式，
@@ -157,6 +169,8 @@ public class AsyncThreadPoolConfig implements AsyncConfigurer {
         executor.setKeepAliveSeconds(keepAlive);
         executor.initialize();
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(60);
         return executor;
     }
 
