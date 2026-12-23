@@ -40,7 +40,7 @@ RestClient customClient = RestClient.builder()
 	.build();
 ```
 
-Spring Boot 也会创建并预配置一个 `RestClient.Builder` 原型 Bean。强烈建议将其注入到您的组件中，并用于创建 `RestClient` 实例。Spring Boot 会为该 `Builder` 配置 `HttpMessageConverters` 以及一个合适的 `ClientHttpRequestFactory`, 另外如果集成了 Actuator/Micrometer ,会自动配置监控。
+Spring Boot 也会创建并预配置一个 `RestClient.Builder` 原型 Bean(`RestClientAutoConfiguration`)。强烈建议将其注入到您的组件中，并用于创建 `RestClient` 实例。Spring Boot 会为该 `Builder` 配置 `HttpMessageConverters` 以及一个合适的 `ClientHttpRequestFactory`, 另外如果集成了 Actuator/Micrometer ,会自动配置监控。
 
 #### 选择并配置底层的 http 库
 为执行HTTP请求， `RestClient` 采用需要依赖HTTP客户端库。这些库通过 `ClientRequestFactory` 接口进行适配，提供多种实现方案：
