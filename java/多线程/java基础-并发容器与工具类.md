@@ -1,16 +1,6 @@
 # Java 提供的并发容器与工具类
 {docsify-updated}
 
-- [Java 提供的并发容器与工具类](#java-提供的并发容器与工具类)
-  - [并发容器](#并发容器)
-  - [并发工具类](#并发工具类)
-    - [CountDownLatch](#countdownlatch)
-    - [循环同步屏障 CyclicBarrier](#循环同步屏障-cyclicbarrier)
-    - [CountdownLatch 和 CyclicBarrier 的区别](#countdownlatch-和-cyclicbarrier-的区别)
-    - [Semaphore](#semaphore)
-    - [线程间交换数据的 Exchanger](#线程间交换数据的-exchanger)
-
-
 ## 并发容器
 1. 阻塞队列  
    阻塞队列本身是线程安全的，而且具有协调线程的作用。当试图从空队列中取出元素或者往满队列中添加元素时，将会阻塞线程。上述描述更精确的可以说是，当阻塞队列中没有可以出队的元素时或者不能添加元素时将阻塞线程，如果满足了出队或入队条件会自动唤醒线程。

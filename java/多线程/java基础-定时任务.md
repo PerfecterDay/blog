@@ -1,8 +1,7 @@
 # 定时任务
 {docsify-updated}
 
-
-### 定时任务/延时任务
+## 定时任务/延时任务
 `ScheduIedExecutorService` 接口为预定执行（Scheduled Execution ）或重复执行任务而设计的方法 。 它是一种允许使用线程池机制的 `java.util.Timer` 的泛化 。 `Executors`类的 `newScheduledThreadPool()` 和 `newSingleThreadScheduledExecutor()` 方法将返回实现了 `ScheduledExecutorService` 接口的对象，可以预定 `Runnable` 或 `Callable` 在初始的延迟之后只运行一次,也可以预定一个 `Runnable` 对象周期性地运行 。具体API如下：
 
 1. `public ScheduledFuture<?> schedule(Runnable command, long delay, TimeUnit unit);`： 预定在指定的时间之后执行任务

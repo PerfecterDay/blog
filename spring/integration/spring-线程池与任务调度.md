@@ -45,7 +45,7 @@ ThreadPoolTaskExecutor taskExecutor() {
 如果需使用多个装饰器，可借助 `org.springframework.core.task.support.CompositeTaskDecorator` 实现多个装饰器的顺序执行。
 
 ## Springboot 配置
-如果上下文中不存在 `Executor` bean，Spring Boot 会使用默认线程池配置类 `TaskExecutionAutoConfiguration`自动配置一个 `AsyncTaskExecutor` 。当启用虚拟线程时（使用 Java 21 及以上版本，且 `spring.threads.virtual.enabled` 设置为 `true` ），这将是一个使用虚拟线程的 `SimpleAsyncTaskExecutor` ；否则，它将是一个采用合理默认设置的 `ThreadPoolTaskExecutor` 。默认的配置如下(在 `TaskExecutionProperties` 类中)：
+如果上下文中不存在 `Executor` bean，Spring Boot 会使用默认线程池配置类 `TaskExecutionAutoConfiguration` 自动配置一个 `AsyncTaskExecutor` 。当启用虚拟线程时（使用 Java 21 及以上版本，且 `spring.threads.virtual.enabled` 设置为 `true` ），这将是一个使用虚拟线程的 `SimpleAsyncTaskExecutor` ；否则，它将是一个采用合理默认设置的 `ThreadPoolTaskExecutor` 。默认的配置如下(在 `TaskExecutionProperties` 类中)：
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -107,8 +107,57 @@ Spring Boot 的 `spring.task.execution.*` 属性本身不直接暴露 `RejectedE
 + Bootstrap executor for JPA, based on the bootstrap mode of JPA repositories.
 + Bootstrap executor for background initialization of beans in the ApplicationContext.
 
+虽然这种方法在大多数情况下都有效，但 Spring Boot 允许你覆盖自动配置的 `AsyncTaskExecutor` 。默认情况下，当注册了自定义的 `Executor` Bean 时，就不会再自动配置的 `AsyncTaskExecutor` ，而自定义的 `Executor` 将用于**常规任务**的执行（通过 `@EnableAsync/@Async` 实现）。
 
+然而，Spring MVC、Spring WebFlux 和 Spring GraphQL 都要求有一个名为 `applicationTaskExecutor` 的 Bean。对于 Spring MVC 和 Spring WebFlux，该 Bean 必须是 `AsyncTaskExecutor` 类型，而 Spring GraphQL 则不强制要求此类型。
 
+如果存在一个此类别的 Bean，或者定义了名为 `applicationTaskExecutor` 的 Bean，则 Spring WebSocket 和 JPA 将使用 `AsyncTaskExecutor` 。
+
+最后，除非定义了名为 `bootstrapExecutor` 的 Bean，否则 `ApplicationContext` 的引导执行器将使用名为 `applicationTaskExecutor` 的 Bean。
+
+如果应用程序上下文中不存在 `@Primary` 标记的或者名为 `taskExecutor` 且类型为 `Executor` 或 `AsyncConfigurer` 的 Bean，则 `applicationTaskExecutor` Bean 也将用于常规任务的执行。  
+如果既未定义自动配置的 `AsyncTaskExecutor` ，也未定义 `applicationTaskExecutor` Bean，则应用程序将遵循 Spring Framework 的行为，默认使用名为 `taskExecutor` 的 Bean 来执行常规任务（`@EnableAsync`）。不过，该 Bean 不会用于 Spring MVC、Spring WebFlux 和 Spring GraphQL。但如果该 Bean 的类型为 `AsyncTaskExecutor` ，则可用于 Spring WebSocket 或 JPA。 可以参考： `AsyncExecutionAspectSupport` 的 `getDefaultExecutor` 方法了解获取 `taskExecutor` 的细节。
+
+如果应用程序需要多个 `Executor` Bean 来处理不同的集成场景（例如，一个用于带 `@EnableAsync` 注解的常规任务执行，另一个用于 Spring MVC、Spring WebFlux、Spring WebSocket 和 JPA），可以按以下方式进行配置:
+```
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+
+@Configuration(proxyBeanMethods = false)
+public class MyTaskExecutorConfiguration {
+
+	@Bean("applicationTaskExecutor")
+	SimpleAsyncTaskExecutor applicationTaskExecutor() {
+		return new SimpleAsyncTaskExecutor("app-");
+	}
+
+	@Bean("taskExecutor")
+	ThreadPoolTaskExecutor taskExecutor() {
+		ThreadPoolTaskExecutor threadPoolTaskExecutor = new ThreadPoolTaskExecutor();
+		threadPoolTaskExecutor.setThreadNamePrefix("async-");
+		return threadPoolTaskExecutor;
+	}
+
+}
+```
+
+另外，如果想使用自动配置属性控制，可以通过自动配置的 `ThreadPoolTaskExecutorBuilder` 或 `SimpleAsyncTaskExecutorBuilder` ，可以轻松创建 `AsyncTaskExecutor` 类型的实例，这些实例会复现自动配置的默认行为。
+```
+import org.springframework.boot.task.SimpleAsyncTaskExecutorBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
+
+@Configuration(proxyBeanMethods = false)
+public class MyTaskExecutorConfiguration {
+	@Bean
+	SimpleAsyncTaskExecutor taskExecutor(SimpleAsyncTaskExecutorBuilder builder) {
+		return builder.build();
+	}
+}
+```
 
 #### 使用Spring Async
 使用自定义线程池有两种方式，
@@ -182,8 +231,10 @@ public class AsyncThreadPoolConfig implements AsyncConfigurer {
 }
 ```
 
-
 ## 任务调度
++ `TaskScheduler` : Spring 提供的抽象接口
++ `TaskSchedulingAutoConfiguration` : Springboot 的自动配置类
+
 使用 `@EnableScheduling` 注解启用 Spring 的任务调度功能， `@Scheduled` 注解标注的方法会被 Spring 调度执行。
 
 ```

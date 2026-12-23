@@ -1,21 +1,42 @@
 # 异常、断言和日志
 {docsify-updated}
 
+## 异常与线程
+线程执行过程中遇到未捕获的异常（无论是 `RuntimeException` 、 `Checked Exception` 包装后的异常，还是 `Error` ）时，核心表现是：**异常会沿着该线程的调用栈向上传播；如果线程内没有任何 `try-catch` 接住它，该线程就会立即终止（退出 `RUNNABLE` / 运行态并进入 `TERMINATED` ），但不会直接拖垮整个 JVM 进程（除非是 `OutOfMemoryError` 等系统级状况导致进程整体失能，或主线程退出且无非守护线程存活）。**
+
+### 异常发生时的标准处理流程
+当线程 T 的 `run()` 方法中抛出未捕获的 `Throwable` 时，JVM 会按以下顺序走完收尾：
+1. 栈回溯与清理：沿当前线程栈帧逐层弹出，执行途经的 `finally / try-with-resources` 清理逻辑（除非遇到 `System.exit` 、断电、 `SIGKILL` 等）。
+2. 触发 `UncaughtExceptionHandler` ：在线程真正销毁前，JVM 会调用 `Thread.dispatchUncaughtException(e)`，查找并执行未捕获异常处理器。
+3. 线程进入 `TERMINATED` ：线程生命周期结束，占用的线程栈等本地资源逐步回收；该线程持有的监视器锁（ `synchronized` ）会被释放，避免死锁，但可能导致共享数据处于半修改/不一致状态。
+4. 不影响其他存活线程：兄弟线程继续运行；若进程中已没有非守护线程（ `Non-daemon thread` ），JVM 才会随之退出。
+
+### 未捕获异常的处理优先级
+`dispatchUncaughtException(Throwable e)` **是由 JVM（虚拟机底层 C++ 代码） 在线程因未捕获异常即将终止时主动回调的，不是由常规 Java 业务代码调用的。**  
+`dispatchUncaughtException` 查找处理器的顺序如下：
+1. 线程级：`thread.getUncaughtExceptionHandler()`（通过 `setUncaughtExceptionHandler` 设置）。
+2. 线程组级：`thread.getThreadGroup()`（ `ThreadGroup.uncaughtException` 会先尝试委托父组，到根组时若无自定义处理器，再回退到全局默认处理器）。
+3. JVM 全局默认级： `Thread.getDefaultUncaughtExceptionHandler()` 。
+4. 兜底输出：若以上都未设置，默认把异常栈打印到 `System.err`（ `e.printStackTrace(System.err)` ）。
+
 ## 异常
-Java 的异常结构：
-
-<img style="display: inline;" src="pics/exception.png" alt="" width=500px>
-
+Java 的异常类继承关系：
 ```
-              ---> Throwable <--- 
-              |                  |
-              |                  |
-              |                  |
-      ---> Exception           Error
-      |                     (unchecked)
-      |
-RuntimeException
-  (unchecked)
+Throwable
+├── Error（虚拟机/系统级严重错误，通常无法恢复）
+│   ├── OutOfMemoryError
+│   ├── StackOverflowError
+│   └── VirtualMachineError
+└── Exception（程序可感知的异常）
+    ├── Checked Exception（编译期检查异常，继承 Exception 但非 RuntimeException）
+    │   ├── IOException
+    │   ├── SQLException
+    │   └── ClassNotFoundException
+    └── RuntimeException（非受检异常 / Unchecked Exception）
+        ├── NullPointerException
+        ├── IndexOutOfBoundsException
+        ├── IllegalArgumentException
+        └── ClassCastException
 ```
 
 Java语言规范:
@@ -62,12 +83,13 @@ Java语言规范:
 
 3. 代码抛出了一个异常，但这个异常不是由catch子句捕获的。在这种情况下，程序将执行try语句块中的部分代码，执行到发生异常的代码处为止。此时，将跳过try语句块中的剩余代码，然后执行finally子句中的语句，并将异常抛给这个方法的调用者。在这里，执行标注1、5处的语句。因为发生了未捕获的异常，所以 try 语句块后边的代码也跳过执行了。
 
-try-finally 总是配对使用，也就是说一个 try 只能跟一个 finally 语句，不能同时使用多个 finally 语句。
-
+`try-finally` 总是配对使用，也就是说一个 try 只能跟一个 `finally` 语句，不能同时使用多个 `finally` 语句。
 
 #### finally 与 return
-1. try-catch 中有 return 语句时（finally 没有return 语句），函数返回值会根据执行路径返回 return 语句的返回值（可以想象成返回了一个 final 类型的对象/值）。但是 finally 中的语句还是会执行，此时如果返回的是基本类型，那么即使 finally 中操作了返回值，也不会对函数的返回值产生影响。但是，如果返回的是对象，finally 中的语句虽然不能返回另一个对象，但是可以改变返回对象的状态。
-2. finally中有return时，会直接在finally中退出，导致try、catch中的return失效。
+`finally` 在 `return` 之前执行：因为字节码层面编译器会把 `finally` 的清理指令复制/内联到各个正常返回与异常出口路径中的 `return` 之前。
+
+1. `try-catch` 中有 `return` 语句时（ `finally` 块中没有 `return` 语句），函数返回值会根据执行路径返回 `return` 语句的返回值（可以想象成返回了一个 `final` 类型的对象/值）。但是 `finally` 中的语句还是会执行，此时如果返回的是基本类型，那么即使 `finally` 中操作了返回值，也不会对函数的返回值产生影响。但是，如果返回的是对象， `finally` 中的语句虽然不能返回另一个对象，但是可以改变返回对象的状态。
+2. `finally` 中有 `return` 时，会直接在 `finally` 中退出，导致 `try、catch` 中的 `return` 失效。
 
 ```
 public static void main(String argv[]) {
@@ -115,8 +137,6 @@ static int test4() {
     }
 }
 ```
-
-
 
 ### 带资源的 try 语句
 假设资源属于一个实现了AutoCloseable接口的类,则带资源的try语句（try-with-resources）的最简形式为：
