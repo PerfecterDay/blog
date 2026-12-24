@@ -200,6 +200,13 @@ private String getCurrentRequestToken() {
 	return null;
 }
 ```
+spring-cloud-loadbalancer 中就使用了这个实现负载均衡：
+```
+ClientHttpRequestInterceptor
+└── BlockingLoadBalancerInterceptor
+    ├── LoadBalancerInterceptor
+    └── RetryLoadBalancerInterceptor
+```
 
 ## WebClient
 > https://docs.spring.io/spring-framework/reference/web/webflux-webclient.html
