@@ -52,5 +52,3 @@
   * [envoy 常见配置问题](/docker/envoy/envoy常见问题.md)
 * [Darp](#)
   * [Darp简介](/docker/darp/darp简介.md)
-* [阿里云运维](/demo/uat.md)
-* [阿里云问题列表](/demo/阿里云问题列表.md)
