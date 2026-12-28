@@ -144,6 +144,39 @@ public class CustomLoadBalancerConfiguration {
 					.build(context);
 	}
 }
+
+client 端配置：
+spring:
+  cloud:
+    loadbalancer:
+      # Zone the gateway prefers. ZonePreferenceServiceInstanceListSupplier filters
+      # order-svc instances whose `zone` metadata equals this value; if unset or no
+      # in-zone instance exists, it falls back to all instances. Consul discovery does
+      # not set this automatically, so it must be configured here.
+      zone: ${LB_ZONE:zone1}
+      # Refresh the cached service instance list quickly so newly started
+      # order-svc instances join the rotation without a long delay.
+      cache:
+        ttl: 5s
+
+server 端配置：
+spring:
+  application:
+    name: order-svc
+  cloud:
+    consul:
+      host: ${CONSUL_HOST:localhost}
+      port: ${CONSUL_PORT:8500}
+      discovery:
+        prefer-ip-address: true
+        instance-id: ${spring.application.name}-${INSTANCE_ID:${HOSTNAME:${server.port}}}
+        health-check-path: /actuator/health
+        health-check-interval: 10s
+        # Advertise this instance's zone as Consul metadata. The gateway's
+        # ZonePreferenceServiceInstanceListSupplier reads the `zone` metadata key
+        # to prefer instances in its own zone.
+        metadata:
+          zone: ${ZONE:zone1}
 ```
 
 ## 健康检查

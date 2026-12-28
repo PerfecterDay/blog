@@ -4,3 +4,4 @@
 * [powermock](/测试/powermock使用.md)
 * [Jmeter](/测试/jmeter.md)
 * [测试工具](/测试/测试工具.md)
+* [spring-test](https://docs.spring.io/spring-framework/reference/testing.html)
