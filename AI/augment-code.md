@@ -191,8 +191,55 @@ my-project/
 在交互模式下，每个发现的技能都会被注册为一个名为 `/skill:<名称>` 的斜杠命令。如果你在 `.augment/skills/my-skill/SKILL.md` 路径下有一个技能，请输入以下命令来运行它：
 ```
 /skill:my-skill
-```` 
+``` 
 命令后面的任何文本都会连同其说明一起传递给该技能：
 ```
 /skill:my-skill focus on the payments module
+```
+
+## pr-review
+```
+# Basic PR Review Generation
+# Automatically generates AI-powered reviews for new pull requests
+
+name: Auto-review PRs
+on:
+  pull_request:
+    types: [opened]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Generate PR Review
+        uses: PerfecterDay/review-pr@compat/auggie-0.x
+        with:
+          augment_session_auth: ${{ secrets.AUGMENT_SESSION_AUTH }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          pull_number: ${{ github.event.pull_request.number }}
+          repo_name: ${{ github.repository }}
+```
+
+<center><img src="pics/auggie-pr-review.png" alt=""></center>
+
+为了修正以下报错：
+```
+[2026-12-29T00:39:42.283Z] [Augment Agent] 📄 Using instruction file: /tmp/generated-instruction.txt
+Error: Unknown option: --instruction-file
+Error: [2026-12-29T00:39:45.971Z] [Augment Agent] Command failed with exit code 1 | Data: {
+  "error": "undefined"
+}
+Error: Command failed with exit code 1
+Error: Process completed with exit code 1.
+##[end-action id=__augmentcode_review-pr.__augmentcode_augment-agent.__run_3;outcome=failure;conclusion=failure;duration_ms=6575]
+##[end-action id=__augmentcode_review-pr.__augmentcode_augment-agent;outcome=failure;conclusion=failure;duration_ms=11343]
+```
+
+fork 了官方的repo 并修改了源码：
+```
+https://github.com/PerfecterDay/augment-agent/tree/compat/auggie-0.x
+https://github.com/PerfecterDay/review-pr/tree/compat/auggie-0.x
 ```

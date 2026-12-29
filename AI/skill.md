@@ -58,5 +58,5 @@ metadata:
 ---
 ```
 
-https://github.com/github/awesome-copilot  
-https://awesome-copilot.github.com/
++ https://github.com/github/awesome-copilot  
++ https://github.com/mattpocock/skills
