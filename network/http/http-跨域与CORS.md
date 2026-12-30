@@ -37,11 +37,11 @@
 某些请求不会触发 CORS 预检请求。在废弃的 CORS 规范中称这样的请求为简单请求。  
 若请求满足所有下述条件，则该请求可视为简单请求：
 1. 使用下列方法之一：`GET/HEAD/POST`
-2. 除了被用户代理自动设置的标头字段（例如 Connection、User-Agent 或其他在 Fetch 规范中定义为禁用标头名称的标头），只设置了 Fetch 规范定义的对 CORS 安全的标头集合：`Accept、 Accept-Language、 Content-Language、 Content-Type(只能是 text/plain  multipart/form-data application/x-www-form-urlencoded 之一)、 Range` 
-3. 如果请求是使用 XMLHttpRequest 对象发出的，在返回的 XMLHttpRequest.upload 对象属性上没有注册任何事件监听器；也就是说，给定一个 XMLHttpRequest 实例 xhr，没有调用 xhr.upload.addEventListener()，以监听该上传请求。
-4. 请求中没有使用 ReadableStream 对象。
+2. 除了被用户代理自动设置的标头字段（例如 `Connection` 、 `User-Agent` 或其他在 `Fetch` 规范中定义为禁用标头名称的标头），只设置了 `Fetch` 规范定义的对 CORS 安全的标头集合：`Accept、 Accept-Language、 Content-Language、 Content-Type(只能是 text/plain  multipart/form-data application/x-www-form-urlencoded 之一)、 Range` 
+3. 如果请求是使用 `XMLHttpRequest` 对象发出的，在返回的 `XMLHttpRequest.upload` 对象属性上没有注册任何事件监听器；也就是说，给定一个 `XMLHttpRequest` 实例 xhr，没有调用 `xhr.upload.addEventListener()`，以监听该上传请求。
+4. 请求中没有使用 `ReadableStream` 对象。
 
-对于简单请求，服务器仍然必须提供 `Access-Control-Allow-Origin`等的选择，仍然受同源策略的限制，只不过不会产生预检请求。以便与脚本共享响应。
+对于简单请求，**服务器仍然必须提供 `Access-Control-Allow-Origin`等的选择，仍然受同源策略的限制，只不过不会产生预检请求**。以便与脚本共享响应。
 
 ### 预检请求
 与简单请求不同，“需预检的请求”要求必须首先使用 `OPTIONS` 方法发起一个预检请求到服务器，以获知服务器是否允许该实际请求。"预检请求“的使用，可以避免跨域请求对服务器的用户数据产生未预期的影响。
@@ -54,7 +54,7 @@ envoy 配置了 jwt 校验，取的请求头中的 jwt token。这时后如果�
 ### 附带身份凭证的请求
 
 ### CORS 相关的Http头
-XMLHttpRequest 或 Fetch 与 CORS 的一个有趣的特性是，可以基于 HTTP cookies 和 HTTP 认证信息发送身份凭证。一般而言，对于跨源 XMLHttpRequest 或 Fetch 请求，浏览器不会发送身份凭证信息。如果要发送凭证信息，需要设置 XMLHttpRequest 对象的某个特殊标志位，或在构造 Request 对象时设置。
+`XMLHttpRequest` 或 Fetch 与 CORS 的一个有趣的特性是，可以基于 HTTP cookies 和 HTTP 认证信息发送身份凭证。一般而言，对于跨源 `XMLHttpRequest` 或 Fetch 请求，浏览器不会发送身份凭证信息。如果要发送凭证信息，需要设置 `XMLHttpRequest` 对象的某个特殊标志位，或在构造 Request 对象时设置。
 ```
 https://appapi.demo.com/yichat/broker/info?token=1230452636424077312_dba96b34f42145a992f767dd0fedcd88&t=1713404369679
 
@@ -74,7 +74,7 @@ fetch(url, {
 
 #### 响应头
 ##### Access-Control-Allow-Origin
-Access-Control-Allow-Origin 响应标头指定了该响应的资源是否被允许与给定的来源（origin）共享。
+`Access-Control-Allow-Origin` 响应标头指定了该响应的资源是否被允许与给定的来源（origin）共享。
 ```
 Access-Control-Allow-Origin: *
 Access-Control-Allow-Origin: <origin>
@@ -93,11 +93,11 @@ Vary: Origin
 ```
 
 ##### Access-Control-Allow-Methods
-Access-Control-Allow-Methods 表明服务器允许客户端使用的请求方法。  
+`Access-Control-Allow-Methods` 表明服务器允许客户端使用的请求方法。  
 `Access-Control-Allow-Methods: POST, GET, OPTIONS` 表明服务器允许客户端使用 POST 和 GET 方法发起请求
 
 ##### Access-Control-Allow-Headers
-Access-Control-Allow-Headers 表明服务器允许请求中携带的请求头。  
+`Access-Control-Allow-Headers` 表明服务器允许请求中携带的请求头。  
 `Access-Control-Allow-Headers: X-PINGOTHER, Content-Type` 表明服务器允许请求中携带字段 X-PINGOTHER 与 Content-Type 。
 
 #####  Access-Control-Max-Age
